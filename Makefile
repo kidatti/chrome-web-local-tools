@@ -13,9 +13,9 @@ INCLUDE_FILES = manifest.json *.html *.css
 INCLUDE_DIRS = js css images
 
 # 除外するファイルとディレクトリ
-EXCLUDE_PATTERNS = build.sh Makefile .git .gitignore README.md CLAUDE.md *.zip $(DIST_DIR) $(TEMP_DIR) .DS_Store node_modules
+EXCLUDE_PATTERNS = Makefile .git .gitignore README.md CLAUDE.md *.zip $(DIST_DIR) $(TEMP_DIR) .DS_Store node_modules
 
-.PHONY: all build clean help version
+.PHONY: all build clean help version list check test test-unit
 
 # デフォルトターゲット
 all: build
@@ -55,15 +55,6 @@ build: clean
 	@echo "Files created in $(DIST_DIR):"
 	@ls -la $(DIST_DIR)/
 
-# 開発用ビルド（既存のbuild.shと同等）
-dev-build:
-	@echo "Running development build..."
-	@if [ -f "build.sh" ]; then \
-		cd $(SRC_DIR) && chmod +x ../build.sh && ../build.sh; \
-	else \
-		echo "build.sh not found"; \
-	fi
-
 # クリーンアップ
 clean:
 	@echo "Cleaning up..."
@@ -90,6 +81,10 @@ check:
 		echo "$(ZIP_NAME) not found. Run 'make build' first."; \
 	fi
 
+# 変換・生成処理の回帰テスト
+test-unit:
+	node --test tests/*.test.cjs
+
 # zipファイルの整合性をテスト
 test:
 	@if [ -f "$(DIST_DIR)/$(ZIP_NAME)" ]; then \
@@ -105,12 +100,12 @@ help:
 	@echo ""
 	@echo "Available targets:"
 	@echo "  build      - Create distribution zip file in $(DIST_DIR)/"
-	@echo "  dev-build  - Run development build (uses build.sh)"
 	@echo "  clean      - Remove generated files and directories"
 	@echo "  version    - Display current version from $(SRC_DIR)/manifest.json"
 	@echo "  list       - List contents of $(DIST_DIR)/"
 	@echo "  check      - Show contents of the zip file"
 	@echo "  test       - Test zip file integrity"
+	@echo "  test-unit  - Run regression tests (Node.js 22+)"
 	@echo "  help       - Show this help message"
 	@echo ""
 	@echo "Source directory: $(SRC_DIR)/"

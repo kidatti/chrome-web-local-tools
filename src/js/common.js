@@ -12,8 +12,28 @@ function copyToClipboard(text, button) {
     }
   }).catch(err => {
     console.error('クリップボードへのコピーに失敗しました', err);
-    alert('クリップボードへのコピーに失敗しました');
+    if (button) {
+      showToolMessage(button, 'クリップボードへのコピーに失敗しました');
+    }
   });
+}
+
+// 操作の結果を、基準要素の直後のメッセージ欄に表示する。空文字で消去する。
+// alert() と違い画面操作を止めず、スクリーンリーダーにも読み上げられる。
+function showToolMessage(anchor, message, type = 'error') {
+  if (!anchor) return;
+  let element = anchor.nextElementSibling;
+  if (!element || !element.classList.contains('tool-message')) {
+    if (!message) return;
+    element = document.createElement('p');
+    element.className = 'tool-message';
+    element.setAttribute('role', 'status');
+    element.setAttribute('aria-live', 'polite');
+    anchor.after(element);
+  }
+  element.textContent = message;
+  element.dataset.type = type;
+  element.hidden = !message;
 }
 
 // 開発者モード判定とバナー表示

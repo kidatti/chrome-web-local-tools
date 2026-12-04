@@ -1,5 +1,7 @@
 function initMarkdownCsv() {
     const container = document.getElementById('tab-content');
+    // ツールを切り替えても入力・設定・変換結果を残す。
+    if (container.dataset.initialized === 'true') return;
     container.innerHTML = `
         <div class="tool-section">
             <h2>Markdown ⇔ CSV/TSV 変換</h2>
@@ -143,6 +145,7 @@ function initMarkdownCsv() {
         const element = document.getElementById('csv-output');
         copyToClipboard(element.value, e.currentTarget);
     });
+    container.dataset.initialized = 'true';
 }
 
 function detectDelimiter(text) {
@@ -251,7 +254,7 @@ function convertCsvToMarkdown() {
     const autoDetect = document.getElementById('auto-detect-delimiter').checked;
     
     if (!csvInput.trim()) {
-        alert('CSV/TSV データを入力してください。');
+        showToolMessage(document.getElementById('convert-csv-to-markdown'), 'CSV/TSV データを入力してください。');
         return;
     }
     
@@ -270,7 +273,7 @@ function convertCsvToMarkdown() {
         const { headers, rows } = parseCsv(csvInput, delimiter, hasHeader);
         
         if (rows.length === 0) {
-            alert('有効なデータが見つかりません。');
+            showToolMessage(document.getElementById('convert-csv-to-markdown'), '有効なデータが見つかりません。');
             return;
         }
         
@@ -294,8 +297,9 @@ function convertCsvToMarkdown() {
         });
         
         document.getElementById('markdown-output').value = markdown;
+        showToolMessage(document.getElementById('convert-csv-to-markdown'), '');
     } catch (error) {
-        alert('変換エラー: ' + error.message);
+        showToolMessage(document.getElementById('convert-csv-to-markdown'), '変換エラー: ' + error.message);
     }
 }
 
@@ -336,7 +340,7 @@ function convertMarkdownToCsv() {
     }
 
     if (!markdownInput.trim()) {
-        alert('Markdown表を入力してください。');
+        showToolMessage(document.getElementById('convert-markdown-to-csv'), 'Markdown表を入力してください。');
         return;
     }
 
@@ -356,8 +360,9 @@ function convertMarkdownToCsv() {
         });
 
         document.getElementById('csv-output').value = csv;
+        showToolMessage(document.getElementById('convert-markdown-to-csv'), '');
     } catch (error) {
-        alert('変換エラー: ' + error.message);
+        showToolMessage(document.getElementById('convert-markdown-to-csv'), '変換エラー: ' + error.message);
     }
 }
 

@@ -21,6 +21,8 @@
             <li class="menu-item" data-content="markdown-csv">Markdown/CSV/TSV</li>
             <li class="menu-item" data-content="charset">文字コード変換</li>
             <li class="menu-item" data-content="json">JSONパース</li>
+            <li class="menu-item" data-content="json-compare">JSON比較</li>
+            <li class="menu-item" data-content="regex">正規表現テスター</li>
             <li class="menu-item" data-content="jwt">JWT</li>
             <li class="menu-item" data-content="datetime">UNIXタイムスタンプ</li>
             <li class="menu-item" data-content="datetime-diff">日時比較</li>
@@ -71,6 +73,15 @@
         <!-- 文字コード変換コンテンツ -->
         <div class="content" id="charset-content">
           <h2>文字コード変換</h2>
+
+          <div class="form-group">
+            <label for="charset-input-mode">入力形式:</label>
+            <select id="charset-input-mode">
+              <option value="text">テキスト</option>
+              <option value="hex">16進数のバイト列</option>
+            </select>
+            <p class="tool-help">テキストはUnicodeとして扱います。元の文字コードで読み込みたい場合はバイト列を入力してください。UTF-16はBOM付きLE、UTF-16BE/LEはBOMなしで出力します。</p>
+          </div>
           
           <div class="form-group">
             <label for="charset-input">入力テキスト:</label>
@@ -80,7 +91,7 @@
           <div class="form-group">
             <div class="row">
               <div class="col">
-                <label for="charset-from">変換元:</label>
+                <label for="charset-from">変換元（バイト列入力時）:</label>
                 <select id="charset-from">
                   <option value="UTF-8">UTF-8</option>
                   <option value="UTF-16">UTF-16</option>
@@ -109,7 +120,7 @@
           <button id="convert-charset">変換</button>
           
           <div class="form-group">
-            <label for="charset-output">結果:</label>
+            <label for="charset-output">変換後のテキスト:</label>
             <textarea id="charset-output" rows="10" readonly></textarea>
           </div>
           
@@ -119,6 +130,7 @@
           </div>
           
           <button id="copy-charset" class="copy-button">結果をコピー</button>
+          <button id="copy-charset-hex" class="copy-button">16進数をコピー</button>
         </div>
         
         <!-- JSONパースコンテンツ -->
@@ -148,6 +160,85 @@
           </div>
           
           <button id="copy-json" class="copy-button">結果をコピー</button>
+        </div>
+
+        <div class="content" id="regex-content">
+          <h2>正規表現テスター</h2>
+          <div class="form-group">
+            <label for="regex-pattern">正規表現（前後の / は不要）:</label>
+            <input type="text" id="regex-pattern" placeholder="例: (?&lt;name&gt;[A-Za-z]+)=(\d+)" maxlength="10000" spellcheck="false">
+          </div>
+          <div class="form-group">
+            <label for="regex-flags">フラグ:</label>
+            <input type="text" id="regex-flags" value="g" maxlength="7" spellcheck="false" aria-describedby="regex-flags-help">
+            <p id="regex-flags-help" class="tool-help">g: 全件 / i: 大文字小文字を無視 / m: 複数行 / s: . で改行にも一致 / u: Unicode / y: 連続一致 / d: インデックス情報</p>
+          </div>
+          <div class="form-group">
+            <label for="regex-text">テスト文字列:</label>
+            <textarea id="regex-text" rows="8" maxlength="100000" placeholder="テストしたい文字列を入力してください" spellcheck="false"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="regex-replacement">置換文字列（空欄で一致箇所を削除）:</label>
+            <input type="text" id="regex-replacement" maxlength="1000" placeholder="例: $1 / $&amp; / $&lt;name&gt;" spellcheck="false">
+          </div>
+          <button id="regex-run">テスト・置換</button>
+          <p id="regex-status" role="status" aria-live="polite"></p>
+          <div class="form-group">
+            <label id="regex-preview-label">マッチ箇所:</label>
+            <div id="regex-preview" class="result-box" aria-labelledby="regex-preview-label"></div>
+            <p class="tool-help">位置は0始まりのUTF-16コードユニット数です。∅ は空文字への一致を表します。</p>
+          </div>
+          <div class="form-group">
+            <label for="regex-matches">一致・キャプチャグループ:</label>
+            <textarea id="regex-matches" rows="8" readonly></textarea>
+            <button id="copy-regex-matches" class="copy-button">一致結果をコピー</button>
+          </div>
+          <div class="form-group">
+            <label for="regex-result">置換結果:</label>
+            <textarea id="regex-result" rows="8" readonly></textarea>
+            <button id="copy-regex-result" class="copy-button">置換結果をコピー</button>
+          </div>
+        </div>
+
+        <div class="content" id="json-compare-content">
+          <h2>JSON比較</h2>
+          <p class="tool-help">オブジェクトのキー順序を無視して比較します。配列は順序を含めて比較します。</p>
+          <div class="tool-columns">
+            <div class="form-group">
+              <label for="json-compare-left">変更前のJSON:</label>
+              <textarea id="json-compare-left" rows="12" placeholder='例: {"name":"Alice","active":true}' spellcheck="false"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="json-compare-right">変更後のJSON:</label>
+              <textarea id="json-compare-right" rows="12" placeholder='例: {"name":"Alice","active":false,"count":1}' spellcheck="false"></textarea>
+            </div>
+          </div>
+          <button id="json-compare-run">比較</button>
+          <p id="json-compare-status" role="status" aria-live="polite"></p>
+          <div id="json-compare-result" class="table-scroll"></div>
+          <button id="copy-json-compare" class="copy-button" disabled>差分をコピー</button>
+          <div class="section pointer-section">
+            <h3>パスを指定して値を抽出</h3>
+            <div class="form-group">
+              <label for="json-pointer-source">抽出元:</label>
+              <select id="json-pointer-source">
+                <option value="left">変更前のJSON</option>
+                <option value="right">変更後のJSON</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="json-pointer">JSON Pointer:</label>
+              <input type="text" id="json-pointer" placeholder="例: /users/0/name" spellcheck="false" aria-describedby="json-pointer-help">
+              <p id="json-pointer-help" class="tool-help">空欄で全体を抽出します。キー内の / は ~1、~ は ~0 と記述します。</p>
+            </div>
+            <button id="json-pointer-run">抽出</button>
+            <p id="json-pointer-status" role="status" aria-live="polite"></p>
+            <div class="form-group">
+              <label for="json-pointer-result">抽出結果:</label>
+              <textarea id="json-pointer-result" rows="6" readonly></textarea>
+              <button id="copy-json-pointer" class="copy-button" disabled>抽出結果をコピー</button>
+            </div>
+          </div>
         </div>
 
         <!-- JWT デコード/エンコード コンテンツ -->
@@ -276,6 +367,7 @@
           </div>
           
           <button id="generate-uuid">生成</button>
+          <p id="uuid-status" role="status" aria-live="polite"></p>
           
           <div class="form-group">
             <label for="uuid-result">結果:</label>
@@ -504,10 +596,15 @@
   <!-- JavaScript -->
   <script src="js/encoding/encoding.js"></script>
   <script src="js/common.js"></script>
-  <script src="js/background.js"></script>
+  <script src="js/lib/uuid.js"></script>
+  <script src="js/lib/random.js"></script>
+  <script src="js/lib/loose-json.js"></script>
+  <script src="js/lib/json-compare.js"></script>
   <script src="js/tabs/encode-decode.js"></script>
   <script src="js/tabs/charset.js"></script>
   <script src="js/tabs/json.js"></script>
+  <script src="js/tabs/json-compare.js"></script>
+  <script src="js/tabs/regex.js"></script>
   <script src="js/tabs/jwt.js"></script>
   <script src="js/tabs/uuid.js"></script>
   <script src="js/tabs/hex-binary.js"></script>

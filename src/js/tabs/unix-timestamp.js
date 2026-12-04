@@ -141,7 +141,7 @@ function initUnixTimestampTab() {
     const unit = timestampUnit.value;
     
     if (!timestamp) {
-      alert('タイムスタンプを入力してください');
+      showToolMessage(convertTimestampButton, 'タイムスタンプを入力してください');
       return;
     }
     
@@ -159,8 +159,9 @@ function initUnixTimestampTab() {
       timestampResult.value = date.toString();
       timestampIso.value = date.toISOString();
       timestampLocale.value = date.toLocaleString();
+      showToolMessage(convertTimestampButton, '');
     } catch (error) {
-      alert(`エラー: ${error.message}`);
+      showToolMessage(convertTimestampButton, `エラー: ${error.message}`);
     }
   });
   
@@ -170,7 +171,7 @@ function initUnixTimestampTab() {
     const timeValue = timeInput.value || '00:00:00';
     
     if (!dateValue) {
-      alert('日付を入力してください');
+      showToolMessage(convertDateButton, '日付を入力してください');
       return;
     }
     
@@ -183,13 +184,17 @@ function initUnixTimestampTab() {
       
       // タイムスタンプを計算
       const timestampMilliseconds = date.getTime();
+      if (Number.isNaN(timestampMilliseconds)) {
+        throw new Error('日時の形式が正しくありません');
+      }
       const timestampSeconds = Math.floor(timestampMilliseconds / 1000);
       
       // 結果を表示
       dateTimestampSeconds.value = timestampSeconds;
       dateTimestampMilliseconds.value = timestampMilliseconds;
+      showToolMessage(convertDateButton, '');
     } catch (error) {
-      alert(`エラー: ${error.message}`);
+      showToolMessage(convertDateButton, `エラー: ${error.message}`);
     }
   });
   

@@ -4,10 +4,19 @@ document.addEventListener('DOMContentLoaded', function() {
   const charsetInput = document.getElementById('charset-input');
   const charsetFrom = document.getElementById('charset-from');
   const charsetTo = document.getElementById('charset-to');
+  const inputMode = document.getElementById('charset-input-mode');
   const convertCharsetButton = document.getElementById('convert-charset');
   const charsetOutput = document.getElementById('charset-output');
   const charsetHex = document.getElementById('charset-hex');
   const copyCharsetButton = document.getElementById('copy-charset');
+
+  function updateInputMode() {
+    const isHex = inputMode.value === 'hex';
+    charsetFrom.disabled = !isHex;
+    charsetInput.placeholder = isHex ? '変換元のバイト列を16進数で入力（例: 82 a0）' : '変換したいテキストを入力してください';
+  }
+  inputMode.addEventListener('change', updateInputMode);
+  updateInputMode();
   
   // 文字コード変換
   convertCharsetButton.addEventListener('click', async () => {
@@ -29,11 +38,15 @@ document.addEventListener('DOMContentLoaded', function() {
           data: { 
             text: text, 
             fromCharset: fromCharset, 
-            toCharset: toCharset 
+            toCharset: toCharset,
+            inputMode: inputMode.value
           } 
         },
         response => {
-          if (response && response.success) {
+          if (chrome.runtime.lastError) {
+            charsetOutput.value = `エラー: ${chrome.runtime.lastError.message}`;
+            charsetHex.value = '';
+          } else if (response && response.success) {
             // 成功時
             charsetOutput.value = response.data.text;
             
@@ -62,5 +75,8 @@ document.addEventListener('DOMContentLoaded', function() {
   
   copyCharsetButton.addEventListener('click', (e) => {
     copyToClipboard(charsetOutput.value, e.currentTarget);
+  });
+  document.getElementById('copy-charset-hex').addEventListener('click', event => {
+    copyToClipboard(charsetHex.value, event.currentTarget);
   });
 });

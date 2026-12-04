@@ -206,6 +206,72 @@ h3 {
   padding: 2px 0;
 }
 
+.tool-help {
+  color: #555;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.tool-message {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.tool-message[data-type="error"] {
+  background-color: #ffeef0;
+  border-left: 4px solid #d73a49;
+  color: #86181d;
+}
+
+.tool-message[data-type="info"] {
+  background-color: #eef6ff;
+  border-left: 4px solid #3498db;
+  color: #1b4f72;
+}
+
+.tool-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-family: monospace;
+}
+
+.comparison-table th,
+.comparison-table td {
+  border: 1px solid #ddd;
+  padding: 10px;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.comparison-added { background-color: #e6ffed; }
+.comparison-removed { background-color: #ffeef0; }
+.comparison-changed { background-color: #fff8d6; }
+.pointer-section { margin-top: 30px; }
+button:disabled { opacity: 0.55; cursor: default; }
+
+@media (max-width: 768px) {
+  .tool-columns { grid-template-columns: 1fr; }
+}
+
 /* カラーコード変換 */
 .color-preview-box {
   width: 100%;

@@ -49,7 +49,8 @@ function initHashTab() {
     const algorithm = hashAlgorithm.value;
     
     if (!text) {
-      alert('入力テキストを入力してください');
+      hashResult.value = '';
+      showToolMessage(generateHashButton, '入力テキストを入力してください');
       return;
     }
     
@@ -67,9 +68,11 @@ function initHashTab() {
       
       // 結果を表示
       hashResult.value = hashHex;
+      showToolMessage(generateHashButton, '');
       
     } catch (error) {
-      alert(`ハッシュ生成エラー: ${error.message}`);
+      hashResult.value = '';
+      showToolMessage(generateHashButton, `ハッシュ生成エラー: ${error.message}`);
     }
   });
   

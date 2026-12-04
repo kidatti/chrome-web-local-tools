@@ -26,6 +26,9 @@ function initRandomTab() {
           <label><input type="checkbox" id="use-numbers" checked> 数字 (0-9)</label>
           <label><input type="checkbox" id="use-symbols"> 記号 (!@#$%^&*)</label>
         </div>
+        <div class="checkbox-group">
+          <label><input type="checkbox" id="require-each-charset" checked> 選択した文字種をそれぞれ1文字以上含める</label>
+        </div>
       </div>
       
       <button id="generate-random-string">文字列生成</button>
@@ -77,60 +80,42 @@ function initRandomTab() {
   const randomNumberResult = document.getElementById('random-number-result');
   const copyRandomNumberButton = document.getElementById('copy-random-number');
   
+  const requireEachCharset = document.getElementById('require-each-charset');
+
   // ランダム文字列生成
   generateRandomStringButton.addEventListener('click', () => {
-    const length = parseInt(randomLength.value);
-    if (isNaN(length) || length <= 0) {
-      alert('有効な長さを入力してください');
-      return;
+    const sets = [];
+    if (useUppercase.checked) sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    if (useLowercase.checked) sets.push('abcdefghijklmnopqrstuvwxyz');
+    if (useNumbers.checked) sets.push('0123456789');
+    if (useSymbols.checked) sets.push('!@#$%^&*');
+
+    try {
+      const length = Number(randomLength.value);
+      randomStringResult.value = RandomTools.randomString(length, sets, { requireEach: requireEachCharset.checked });
+      showToolMessage(generateRandomStringButton, '');
+    } catch (error) {
+      randomStringResult.value = '';
+      showToolMessage(generateRandomStringButton, error.message);
     }
-    
-    let charset = '';
-    if (useUppercase.checked) charset += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    if (useLowercase.checked) charset += 'abcdefghijklmnopqrstuvwxyz';
-    if (useNumbers.checked) charset += '0123456789';
-    if (useSymbols.checked) charset += '!@#$%^&*';
-    
-    if (charset.length === 0) {
-      alert('少なくとも1種類の文字を選択してください');
-      return;
-    }
-    
-    let result = '';
-    const randomValues = new Uint32Array(length);
-    crypto.getRandomValues(randomValues);
-    
-    for (let i = 0; i < length; i++) {
-      result += charset[randomValues[i] % charset.length];
-    }
-    
-    randomStringResult.value = result;
   });
-  
+
   // ランダム数値生成
   generateRandomNumberButton.addEventListener('click', () => {
-    const min = parseInt(randomMin.value);
-    const max = parseInt(randomMax.value);
-    
-    if (isNaN(min) || isNaN(max)) {
-      alert('有効な最小値と最大値を入力してください');
-      return;
+    try {
+      if (randomMin.value.trim() === '' || randomMax.value.trim() === '') {
+        throw new Error('有効な最小値と最大値を入力してください');
+      }
+      const min = Number(randomMin.value);
+      const max = Number(randomMax.value);
+      randomNumberResult.value = RandomTools.randomInt(min, max);
+      showToolMessage(generateRandomNumberButton, '');
+    } catch (error) {
+      randomNumberResult.value = '';
+      showToolMessage(generateRandomNumberButton, error.message);
     }
-    
-    if (min > max) {
-      alert('最小値は最大値以下である必要があります');
-      return;
-    }
-    
-    // crypto.getRandomValues() を使用して安全な乱数を生成
-    const range = max - min + 1;
-    const randomValues = new Uint32Array(1);
-    crypto.getRandomValues(randomValues);
-    const randomNumber = min + (randomValues[0] % range);
-    
-    randomNumberResult.value = randomNumber;
   });
-  
+
   // コピーボタンのイベント
   copyRandomStringButton.addEventListener('click', (e) => {
     copyToClipboard(randomStringResult.value, e.currentTarget);

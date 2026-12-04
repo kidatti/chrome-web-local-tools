@@ -97,13 +97,16 @@ function initDateTimeDiffTab() {
     const date2Value = date2Input.value;
     
     if (!date1Value || !date2Value) {
-      alert('両方の日時を入力してください');
+      showToolMessage(calculateDiffButton, '両方の日時を入力してください');
       return;
     }
     
     try {
       const date1 = new Date(date1Value);
       const date2 = new Date(date2Value);
+      if (Number.isNaN(date1.getTime()) || Number.isNaN(date2.getTime())) {
+        throw new Error('日時の形式が正しくありません');
+      }
       
       // 差をミリ秒で計算
       const diffMs = Math.abs(date1.getTime() - date2.getTime());
@@ -134,9 +137,10 @@ function initDateTimeDiffTab() {
       diffHours.value = diffHr.toFixed(3);
       diffDays.value = diffDay.toFixed(3);
       diffDetailed.value = detailedString;
+      showToolMessage(calculateDiffButton, '');
       
     } catch (error) {
-      alert(`エラー: ${error.message}`);
+      showToolMessage(calculateDiffButton, `エラー: ${error.message}`);
     }
   }
   

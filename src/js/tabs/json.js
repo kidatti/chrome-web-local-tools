@@ -1,62 +1,77 @@
 // JSONパースタブの機能
 document.addEventListener('DOMContentLoaded', function() {
-  // JSONパース機能
   const jsonInput = document.getElementById('json-input');
   const jsonOutput = document.getElementById('json-output');
   const jsonAction = document.getElementById('json-action');
   const jsonProcessButton = document.getElementById('json-process');
   const copyJsonButton = document.getElementById('copy-json');
-  
+
+  // オブジェクト表記を読み込んでJSON文字列にする。evalは拡張機能のCSPで使えないため、自前のパーサーで読む。
+  function stringify(text) {
+    let value;
+    try {
+      value = LooseJson.parse(text);
+    } catch (error) {
+      const trimmed = text.trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[') || !(error instanceof LooseJson.LooseJsonError)) {
+        throw error;
+      }
+      // オブジェクトや配列として書かれていない入力は、全体を1つの文字列としてJSONにする。
+      return { output: JSON.stringify(text), message: 'JSONの値として読み込めないため、入力全体を文字列として変換しました' };
+    }
+    const nonFinite = LooseJson.findNonFinite(value);
+    if (nonFinite) {
+      throw new Error(`JSONで表せない値（Infinity / NaN）が ${nonFinite} にあります`);
+    }
+    return { output: JSON.stringify(value), message: '' };
+  }
+
   jsonProcessButton.addEventListener('click', () => {
     const text = jsonInput.value;
     const action = jsonAction.value;
-    
+
     if (!text) {
-      jsonOutput.value = '入力JSONを入力してください';
+      jsonOutput.value = '';
+      showToolMessage(jsonProcessButton, '入力JSONを入力してください');
       return;
     }
-    
+
     try {
+      let message = '';
       switch (action) {
-        case 'parse':
-          // JSON文字列をオブジェクトに変換し、文字列として表示
+        case 'parse': {
           const parsedObj = JSON.parse(text);
-          jsonOutput.value = typeof parsedObj === 'object' ? 
-            'パース成功: オブジェクトに変換されました\n\n' + JSON.stringify(parsedObj, null, 2) :
-            'パース成功: ' + parsedObj;
+          jsonOutput.value = typeof parsedObj === 'object' && parsedObj !== null ?
+            JSON.stringify(parsedObj, null, 2) : String(parsedObj);
+          message = `パース成功: ${describeType(parsedObj)}に変換しました`;
           break;
-          
-        case 'stringify':
-          // 入力をオブジェクトとして評価し、JSON文字列に変換
-          let inputObj;
-          try {
-            // 入力がJSON形式でない場合、JavaScriptオブジェクトとして評価
-            inputObj = (text.trim().startsWith('{') || text.trim().startsWith('[')) ? 
-              JSON.parse(text) : eval('(' + text + ')');
-          } catch (e) {
-            // 評価できない場合は文字列として扱う
-            inputObj = text;
-          }
-          jsonOutput.value = JSON.stringify(inputObj);
+        }
+        case 'stringify': {
+          const result = stringify(text);
+          jsonOutput.value = result.output;
+          message = result.message;
           break;
-          
+        }
         case 'format':
-          // JSONを整形（インデントを追加）
-          const formattedJson = JSON.stringify(JSON.parse(text), null, 2);
-          jsonOutput.value = formattedJson;
+          jsonOutput.value = JSON.stringify(JSON.parse(text), null, 2);
           break;
-          
         case 'minify':
-          // JSONを最小化（スペースなし）
-          const minifiedJson = JSON.stringify(JSON.parse(text));
-          jsonOutput.value = minifiedJson;
+          jsonOutput.value = JSON.stringify(JSON.parse(text));
           break;
       }
+      showToolMessage(jsonProcessButton, message, 'info');
     } catch (error) {
-      jsonOutput.value = `エラー: ${error.message}`;
+      jsonOutput.value = '';
+      showToolMessage(jsonProcessButton, `エラー: ${error.message}`);
     }
   });
-  
+
+  function describeType(value) {
+    if (value === null) return 'null';
+    if (Array.isArray(value)) return '配列';
+    return { object: 'オブジェクト', string: '文字列', number: '数値', boolean: '真偽値' }[typeof value];
+  }
+
   copyJsonButton.addEventListener('click', (e) => {
     copyToClipboard(jsonOutput.value, e.currentTarget);
   });

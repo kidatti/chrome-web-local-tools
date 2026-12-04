@@ -1,190 +1,123 @@
 // Text Diffタブの機能
 document.addEventListener('DOMContentLoaded', function() {
-  // Text Diff機能
   const textLeft = document.getElementById('text-left');
   const textRight = document.getElementById('text-right');
   const diffResult = document.getElementById('diff-result');
   const diffButton = document.getElementById('diff-execute');
   const copyDiffButton = document.getElementById('copy-diff');
+  const TIMEOUT_MS = 5000;
+  const MAX_RENDER_LINES = 20000;
+  let worker;
+  let timeout;
+  let diffText = '';
 
-  // 差分計算を実行するメイン関数
+  function stopWorker() {
+    if (worker) worker.terminate();
+    worker = null;
+    clearTimeout(timeout);
+  }
+
+  function setMessage(text) {
+    if (!text) {
+      diffResult.replaceChildren();
+      return;
+    }
+    const p = document.createElement('p');
+    p.className = 'diff-message';
+    p.textContent = text;
+    diffResult.replaceChildren(p);
+  }
+
+  // 差分は別スレッドで計算し、大きな入力でも画面を止めない。
   function calculateDiff() {
+    stopWorker();
+    diffText = '';
+    showToolMessage(diffButton, '');
     const leftText = textLeft.value;
     const rightText = textRight.value;
-    
+
     if (!leftText && !rightText) {
-      diffResult.innerHTML = '<p class="diff-message">テキストを入力してください</p>';
+      setMessage('テキストを入力してください');
       return;
     }
 
-    // 行単位で分割
-    const leftLines = leftText.split('\n');
-    const rightLines = rightText.split('\n');
-    
-    // 差分を計算
-    const diff = computeDiff(leftLines, rightLines);
-    
-    // 結果をHTMLで表示
-    displayDiff(diff);
-  }
-
-  // シンプルなdiffアルゴリズム（LCS based）
-  function computeDiff(leftLines, rightLines) {
-    const leftLen = leftLines.length;
-    const rightLen = rightLines.length;
-    
-    // LCS計算用のテーブル
-    const lcs = Array(leftLen + 1).fill().map(() => Array(rightLen + 1).fill(0));
-    
-    // LCSを計算
-    for (let i = 1; i <= leftLen; i++) {
-      for (let j = 1; j <= rightLen; j++) {
-        if (leftLines[i - 1] === rightLines[j - 1]) {
-          lcs[i][j] = lcs[i - 1][j - 1] + 1;
-        } else {
-          lcs[i][j] = Math.max(lcs[i - 1][j], lcs[i][j - 1]);
+    setMessage('計算中…');
+    try {
+      worker = new Worker(chrome.runtime.getURL('js/workers/text-diff.js'));
+      timeout = setTimeout(() => {
+        stopWorker();
+        setMessage('');
+        showToolMessage(diffButton, `エラー: 差分の計算が${TIMEOUT_MS / 1000}秒を超えたため中断しました。違いの多い部分を分けて比較してください`);
+      }, TIMEOUT_MS);
+      worker.onerror = () => {
+        stopWorker();
+        setMessage('');
+        showToolMessage(diffButton, 'エラー: 差分の計算を実行できませんでした');
+      };
+      worker.onmessage = event => {
+        stopWorker();
+        if (!event.data.success) {
+          setMessage('');
+          showToolMessage(diffButton, `エラー: ${event.data.error}`);
+          return;
         }
-      }
+        diffText = event.data.data.text;
+        displayDiff(event.data.data);
+      };
+      worker.postMessage({ left: leftText, right: rightText });
+    } catch (error) {
+      stopWorker();
+      setMessage('');
+      showToolMessage(diffButton, `エラー: ${error.message}`);
     }
+  }
 
-    // 差分を逆算して構築
-    const diff = [];
-    let i = leftLen, j = rightLen;
-    
-    while (i > 0 || j > 0) {
-      if (i > 0 && j > 0 && leftLines[i - 1] === rightLines[j - 1]) {
-        diff.unshift({ type: 'equal', left: i - 1, right: j - 1, text: leftLines[i - 1] });
-        i--; j--;
-      } else if (j > 0 && (i === 0 || lcs[i][j - 1] >= lcs[i - 1][j])) {
-        diff.unshift({ type: 'added', right: j - 1, text: rightLines[j - 1] });
-        j--;
-      } else if (i > 0) {
-        diff.unshift({ type: 'removed', left: i - 1, text: leftLines[i - 1] });
-        i--;
-      }
+  function displayDiff({ lines, stats }) {
+    const container = document.createElement('div');
+    container.className = 'diff-container';
+    const marks = { equal: '', removed: '- ', added: '+ ' };
+    for (const item of lines.slice(0, MAX_RENDER_LINES)) {
+      const row = document.createElement('div');
+      row.className = `diff-line diff-${item.type}`;
+      const left = document.createElement('span');
+      left.className = 'line-number left-line-num';
+      left.textContent = item.left ?? '-';
+      const right = document.createElement('span');
+      right.className = 'line-number right-line-num';
+      right.textContent = item.right ?? '-';
+      const content = document.createElement('span');
+      content.className = 'diff-content';
+      content.textContent = marks[item.type] + item.text;
+      row.append(left, right, content);
+      container.append(row);
     }
-    
-    return diff;
-  }
-
-  // 差分結果をHTMLで表示
-  function displayDiff(diff) {
-    let html = '<div class="diff-container">';
-    let leftLineNum = 1;
-    let rightLineNum = 1;
-    
-    for (const item of diff) {
-      switch (item.type) {
-        case 'equal':
-          html += `<div class="diff-line diff-equal">
-            <span class="line-number left-line-num">${leftLineNum}</span>
-            <span class="line-number right-line-num">${rightLineNum}</span>
-            <span class="diff-content">${escapeHtml(item.text)}</span>
-          </div>`;
-          leftLineNum++;
-          rightLineNum++;
-          break;
-          
-        case 'removed':
-          html += `<div class="diff-line diff-removed">
-            <span class="line-number left-line-num">${leftLineNum}</span>
-            <span class="line-number right-line-num">-</span>
-            <span class="diff-content">- ${escapeHtml(item.text)}</span>
-          </div>`;
-          leftLineNum++;
-          break;
-          
-        case 'added':
-          html += `<div class="diff-line diff-added">
-            <span class="line-number left-line-num">-</span>
-            <span class="line-number right-line-num">${rightLineNum}</span>
-            <span class="diff-content">+ ${escapeHtml(item.text)}</span>
-          </div>`;
-          rightLineNum++;
-          break;
-      }
+    diffResult.replaceChildren(container);
+    let summary = `一致 ${stats.equal}行 / 削除 ${stats.removed}行 / 追加 ${stats.added}行`;
+    if (lines.length > MAX_RENDER_LINES) {
+      summary += `\n表示は先頭${MAX_RENDER_LINES.toLocaleString()}行までです。全体は「結果をコピー」で取得できます`;
     }
-    
-    html += '</div>';
-    diffResult.innerHTML = html;
+    showToolMessage(diffButton, summary, 'info');
   }
 
-  // HTMLエスケープ関数
-  function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
+  diffButton.addEventListener('click', calculateDiff);
 
-  // 差分結果をプレーンテキストとして取得
-  function getDiffAsText() {
-    const leftText = textLeft ? textLeft.value : '';
-    const rightText = textRight ? textRight.value : '';
-    
-    if (!leftText && !rightText) {
-      return '差分結果がありません';
+  copyDiffButton.addEventListener('click', (event) => {
+    if (!diffText) {
+      showToolMessage(copyDiffButton, '差分結果がありません');
+      return;
     }
+    showToolMessage(copyDiffButton, '');
+    copyToClipboard(diffText, event.currentTarget);
+  });
 
-    const leftLines = leftText.split('\n');
-    const rightLines = rightText.split('\n');
-    const diff = computeDiff(leftLines, rightLines);
-    
-    let result = '';
-    for (const item of diff) {
-      switch (item.type) {
-        case 'equal':
-          result += `  ${item.text}\n`;
-          break;
-        case 'removed':
-          result += `- ${item.text}\n`;
-          break;
-        case 'added':
-          result += `+ ${item.text}\n`;
-          break;
-      }
-    }
-    
-    return result.trim();
-  }
-
-  // イベントリスナー
-  if (diffButton) {
-    diffButton.addEventListener('click', calculateDiff);
-  }
-
-  if (copyDiffButton) {
-    copyDiffButton.addEventListener('click', (event) => {
-      const diffText = getDiffAsText();
-      if (diffText && diffText !== '差分結果がありません') {
-        navigator.clipboard.writeText(diffText).then(() => {
-          const originalText = event.target.textContent;
-          event.target.textContent = 'コピーしました！';
-          
-          setTimeout(() => {
-            event.target.textContent = originalText;
-          }, 1500);
-        }).catch(err => {
-          console.error('クリップボードへのコピーに失敗しました', err);
-          alert('コピーに失敗しました');
-        });
-      } else {
-        alert('差分結果がありません');
-      }
-    });
-  }
-
-  // リアルタイム差分計算（オプション）
+  // 入力が止まってから自動で再計算する。
   let diffTimeout;
   function scheduleUpdate() {
     clearTimeout(diffTimeout);
     diffTimeout = setTimeout(calculateDiff, 500);
   }
 
-  if (textLeft) {
-    textLeft.addEventListener('input', scheduleUpdate);
-  }
-  
-  if (textRight) {
-    textRight.addEventListener('input', scheduleUpdate);
-  }
+  textLeft.addEventListener('input', scheduleUpdate);
+  textRight.addEventListener('input', scheduleUpdate);
+  window.addEventListener('pagehide', stopWorker);
 });
