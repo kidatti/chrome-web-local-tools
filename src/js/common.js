@@ -197,7 +197,7 @@ function activateTool(name, { focus = false, updateHash = true } = {}) {
   if (toolInitializers[name]) toolInitializers[name]();
   storageSet(LAST_TOOL_KEY, name);
   if (updateHash && location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
-  document.title = `${item.textContent.trim()} - Web開発ツール`;
+  document.title = `${item.dataset.label} - Web開発ツール`;
   if (focus) item.focus();
   return true;
 }
@@ -223,6 +223,11 @@ function initNavigation() {
         event.preventDefault();
         activateTool(item.dataset.content);
         return;
+      } else if (event.key.toLowerCase() === 'f' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        toggleFavorite(item.dataset.content);
+        item.focus();
+        return;
       }
       if (next) {
         event.preventDefault();
@@ -235,6 +240,93 @@ function initNavigation() {
   const initial = location.hash.slice(1) || storageGet(LAST_TOOL_KEY) || items[0].dataset.content;
   if (!activateTool(initial, { updateHash: Boolean(location.hash) })) activateTool(items[0].dataset.content, { updateHash: false });
   window.addEventListener('hashchange', () => activateTool(location.hash.slice(1), { updateHash: false }));
+}
+
+// お気に入り。ツール名の配列をlocalStorageに保存し、お気に入りをメニューの上にまとめて表示する。
+const FAVORITES_KEY = 'web-local-tools:favorites';
+
+function loadFavorites() {
+  try {
+    const value = JSON.parse(storageGet(FAVORITES_KEY) || '[]');
+    return Array.isArray(value) ? value.filter(name => typeof name === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function isFavorite(name) {
+  return loadFavorites().includes(name);
+}
+
+function toggleFavorite(name) {
+  const favorites = loadFavorites();
+  const next = favorites.includes(name) ? favorites.filter(item => item !== name) : [...favorites, name];
+  storageSet(FAVORITES_KEY, JSON.stringify(next));
+  renderFavorites();
+  const item = menuItems().find(element => element.dataset.content === name);
+  const status = document.getElementById('favorite-status');
+  if (item && status) status.textContent = `${item.dataset.label}を${next.includes(name) ? 'お気に入りに追加しました' : 'お気に入りから外しました'}`;
+}
+
+// メニューを「お気に入り」「すべてのツール」の順に並べ替える。それぞれの中は元のメニューの順。
+function renderFavorites() {
+  const list = document.querySelector('.menu ul');
+  const favorites = new Set(loadFavorites());
+  const items = menuItems().sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
+  const favoriteItems = items.filter(item => favorites.has(item.dataset.content));
+  const otherItems = items.filter(item => !favorites.has(item.dataset.content));
+  const favoriteLabel = document.getElementById('menu-group-favorites');
+  const otherLabel = document.getElementById('menu-group-all');
+  const searching = Boolean(document.getElementById('tool-search')?.value.trim());
+  favoriteLabel.dataset.empty = String(favoriteItems.length === 0);
+  otherLabel.dataset.empty = String(favoriteItems.length === 0);
+  favoriteLabel.hidden = searching || favoriteItems.length === 0;
+  otherLabel.hidden = searching || favoriteItems.length === 0;
+  list.append(favoriteLabel, ...favoriteItems, otherLabel, ...otherItems);
+  items.forEach(item => {
+    const active = favorites.has(item.dataset.content);
+    item.classList.toggle('favorite', active);
+    const button = item.querySelector('.favorite-toggle');
+    button.textContent = active ? '★' : '☆';
+    button.setAttribute('aria-pressed', String(active));
+    const action = active ? 'お気に入りから外す' : 'お気に入りに追加';
+    button.setAttribute('aria-label', `${item.dataset.label}を${action}`);
+    button.title = `${action}（メニューで F キー）`;
+  });
+}
+
+function initFavorites() {
+  const list = document.querySelector('.menu ul');
+  menuItems().forEach((item, index) => {
+    item.dataset.order = String(index);
+    item.dataset.label = item.textContent.trim();
+    const label = document.createElement('span');
+    label.className = 'menu-label';
+    label.textContent = item.dataset.label;
+    // メニュー項目（タブ）の中のボタンはTabキーで移動させず、マウスとFキーで操作する。
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'favorite-toggle';
+    button.tabIndex = -1;
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      toggleFavorite(item.dataset.content);
+    });
+    item.replaceChildren(label, button);
+  });
+  for (const [id, text] of [['menu-group-favorites', 'お気に入り'], ['menu-group-all', 'すべてのツール']]) {
+    const label = document.createElement('li');
+    label.id = id;
+    label.className = 'menu-group-label';
+    label.setAttribute('role', 'presentation');
+    label.textContent = text;
+    list.append(label);
+  }
+  renderFavorites();
+  // 他のタブでお気に入りを変えたときも反映する。
+  window.addEventListener('storage', event => {
+    if (event.key === FAVORITES_KEY) renderFavorites();
+  });
 }
 
 // メニューの絞り込み。表示名と data-keywords（別名・英語名）で検索する。
@@ -250,12 +342,16 @@ function initToolSearch() {
     const terms = normalizeSearch(search.value).split(/\s+/).filter(Boolean);
     let count = 0;
     menuItems().forEach(item => {
-      const haystack = normalizeSearch(`${item.textContent} ${item.dataset.content} ${item.dataset.keywords || ''}`);
+      const haystack = normalizeSearch(`${item.dataset.label} ${item.dataset.content} ${item.dataset.keywords || ''}`);
       const match = terms.every(term => haystack.includes(term));
       item.hidden = !match;
       if (match) count++;
     });
     empty.hidden = count > 0;
+    // 絞り込み中は「お気に入り」などの見出しを隠す。
+    document.querySelectorAll('.menu-group-label').forEach(label => {
+      label.hidden = terms.length > 0 || label.dataset.empty === 'true';
+    });
   };
   search.addEventListener('input', filter);
   search.addEventListener('keydown', event => {
@@ -320,6 +416,7 @@ function initShortcuts() {
 document.addEventListener('DOMContentLoaded', function() {
   checkDevMode();
   initTheme();
+  initFavorites();
   initNavigation();
   initToolSearch();
   initShortcuts();

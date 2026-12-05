@@ -428,11 +428,46 @@ const { chromium } = require(moduleFlag === -1 ? 'playwright' : process.argv[mod
     assert.equal(await page.locator('#charset-input-mode').inputValue(), 'hex');
     console.log('PASS file drop into text fields and binary drop into charset conversion');
 
+    // ---- 0.9.0: お気に入り ----
+    const menuOrder = () => page.locator('.menu ul > li:not([hidden])').evaluateAll(items =>
+      items.map(item => item.classList.contains('menu-group-label') ? `[${item.textContent}]` : item.dataset.content));
+    assert.equal(await page.locator('.menu-group-label:not([hidden])').count(), 0, 'no headings without favorites');
+    await page.locator('.menu-item[data-content="text-diff"] .favorite-toggle').click();
+    await page.locator('.menu-item[data-content="jwt"] .favorite-toggle').click();
+    let order = await menuOrder();
+    assert.deepEqual(order.slice(0, 4), ['[お気に入り]', 'jwt', 'text-diff', '[すべてのツール]']);
+    assert.equal(order.filter(name => name === 'jwt').length, 1);
+    assert.equal(await page.locator('.menu-item[data-content="jwt"] .favorite-toggle').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#charset-content').isVisible(), true, 'clicking the star does not switch tools');
+    await page.reload();
+    order = await menuOrder();
+    assert.deepEqual(order.slice(0, 4), ['[お気に入り]', 'jwt', 'text-diff', '[すべてのツール]'], 'favorites persist');
+    assert.equal(await page.title(), '文字コード変換 - Web開発ツール');
+    // メニューの矢印キーは表示順に移動し、Fキーで切り替える。
+    await page.locator('.menu-item[data-content="jwt"]').click();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.locator('#text-diff-content').isVisible(), true);
+    await page.keyboard.press('f');
+    await waitText('#favorite-status', 'Text Diffをお気に入りから外しました');
+    order = await menuOrder();
+    assert.deepEqual(order.slice(0, 3), ['[お気に入り]', 'jwt', '[すべてのツール]']);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.content), 'text-diff');
+    // 検索中は見出しを隠し、お気に入りも検索対象になる。
+    await page.locator('#tool-search').fill('jwt');
+    assert.deepEqual(await menuOrder(), ['jwt']);
+    await page.locator('#tool-search').fill('');
+    await page.locator('#tool-search').dispatchEvent('input');
+    assert.equal((await menuOrder())[0], '[お気に入り]');
+    await page.locator('.menu-item[data-content="jwt"] .favorite-toggle').click();
+    assert.equal(await page.locator('.menu-group-label:not([hidden])').count(), 0);
+    assert.deepEqual((await menuOrder()).slice(0, 2), ['encode-decode', 'markdown-csv'], 'original order is restored');
+    console.log('PASS favorites: star toggle, top placement, persistence, F key, search and restore');
+
     assert.deepEqual(errors, []);
     const manifest = await page.evaluate(() => chrome.runtime.getManifest());
-    assert.equal(manifest.version, '0.8.0');
+    assert.equal(manifest.version, '0.9.0');
     assert.deepEqual(manifest.permissions, ['clipboardWrite']);
-    console.log('PASS no uncaught page errors, version 0.8.0 and unchanged minimal permissions');
+    console.log('PASS no uncaught page errors, version 0.9.0 and unchanged minimal permissions');
   } finally {
     if (context) await context.close();
     await fs.rm(profile, { recursive: true, force: true });
