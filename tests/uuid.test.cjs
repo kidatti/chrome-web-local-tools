@@ -48,3 +48,18 @@ test('UUID formats and bounds work for both versions', () => {
   }
   assert.throws(() => uuid.generateBatch('v9', 'standard', 1, generate));
 });
+
+test('v7 embeds Unix milliseconds, keeps monotonic order and exposes its time', () => {
+  const generate = uuid.createV7Generator();
+  const values = Array.from({ length: 5000 }, () => generate(1700000000000));
+  values.forEach(value => assert.match(value, /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/));
+  assert.ok(values.every((value, index) => index === 0 || value > values[index - 1]));
+  assert.equal(uuid.extractTime(values[0]).milliseconds, 1700000000000);
+  // 時計が戻っても順序を保つ。
+  const later = generate(1600000000000);
+  assert.ok(later > values[values.length - 1]);
+  assert.throws(() => generate(-1));
+  assert.equal(uuid.generateBatch('v7', 'no-dash', 3).length, 3);
+  assert.equal(uuid.extractTime('{6ba7b810-9dad-11d1-80b4-00c04fd430c8}').milliseconds, Date.UTC(1998, 1, 4, 22, 13, 53, 151));
+  assert.equal(uuid.extractTime(crypto.randomUUID()).milliseconds, null);
+});

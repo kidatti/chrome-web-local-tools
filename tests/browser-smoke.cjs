@@ -242,11 +242,197 @@ const { chromium } = require(moduleFlag === -1 ? 'playwright' : process.argv[mod
     await waitText('#generate-hash + .tool-message', '入力テキストを入力してください');
     console.log('PASS errors are shown inline instead of dialogs');
 
+    // ---- 0.8.0 ----
+    // URLハッシュ・最後に使ったツール・検索・ショートカット
+    assert.match(page.url(), /#hash$/);
+    await page.goto(`chrome-extension://${id}/index.html#base-convert`);
+    assert.equal(await page.locator('#base-convert-content').isVisible(), true);
+    await page.goto(`chrome-extension://${id}/index.html`);
+    assert.equal(await page.locator('#base-convert-content').isVisible(), true, 'last tool is restored');
+    await page.keyboard.press('ControlOrMeta+k');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'tool-search');
+    await page.keyboard.type('jwt');
+    assert.deepEqual(await page.locator('.menu-item:not([hidden])').evaluateAll(items => items.map(item => item.dataset.content)), ['jwt']);
+    await page.locator('#tool-search').fill('はっしゅ');
+    assert.deepEqual(await page.locator('.menu-item:not([hidden])').evaluateAll(items => items.map(item => item.dataset.content)), ['hash']);
+    await page.locator('#tool-search').fill('zzzz');
+    assert.equal(await page.locator('#tool-search-empty').isVisible(), true);
+    await page.locator('#tool-search').fill('ﾓｼﾞｽｳ');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#char-count-content').isVisible(), true);
+    assert.equal(await page.locator('#tool-search').inputValue(), '');
+    await page.locator('.menu-item[data-content="char-count"]').focus();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.locator('#case-convert-content').isVisible(), true);
+    assert.equal(await page.locator('.menu-item[data-content="case-convert"]').getAttribute('aria-selected'), 'true');
+    console.log('PASS hash navigation, last tool restore, search (kana/width-insensitive), Ctrl+K and arrow keys');
+
+    // テーマの切り替え
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.locator('#theme-toggle').click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+    await page.locator('#theme-toggle').click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    const darkBackground = await page.locator('.content-area').evaluate(element => getComputedStyle(element).backgroundColor);
+    assert.equal(darkBackground, 'rgb(30, 31, 34)');
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'theme persists');
+    await page.screenshot({ path: path.join(os.tmpdir(), 'web-local-tools-dark.png'), fullPage: true, animations: 'disabled' });
+    await page.locator('#theme-toggle').click();
+    assert.equal(await page.locator('#theme-toggle').textContent(), '🖥 テーマ: 自動');
+    // OSの設定の変更はイベントで非同期に届く。
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 5000 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 5000 });
+    console.log('PASS theme toggle (auto/light/dark), persistence and OS preference');
+
+    // 命名規則・全角半角（入力しながら変換）
+    await menu('case-convert');
+    await page.locator('#case-input').fill('HTTPServerError ｶﾞ');
+    await page.waitForFunction(() => document.querySelector('#case-result-snake')?.value === 'http_server_error_ｶﾞ');
+    await page.locator('#case-input').fill('userAccountId');
+    await page.waitForFunction(() => document.querySelector('#case-result-kebab')?.value === 'user-account-id');
+    await page.locator('#case-input').fill('ﾃｽﾄ　ＡＢＣ');
+    await page.waitForFunction(() => document.querySelector('#width-result-full-kana')?.value === 'テスト　ＡＢＣ');
+    assert.equal(await value('#width-result-half-ascii'), 'ﾃｽﾄ ABC');
+    console.log('PASS case and width conversion update while typing');
+
+    // 文字数カウント
+    await menu('char-count');
+    await page.locator('#char-count-input').fill('👨‍👩‍👧あ\nabc');
+    await waitText('#char-count-results', '5');
+    const stats = await page.locator('#char-count-results .stat-item').evaluateAll(items =>
+      Object.fromEntries(items.map(item => [item.querySelector('.stat-label').textContent, item.querySelector('.stat-value').textContent])));
+    assert.equal(stats['文字数'], '6');
+    assert.equal(stats['行数'], '2');
+    assert.equal(stats['Shift_JIS バイト数'], '—');
+    await page.locator('#char-count-input').fill('あいう');
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('#char-count-results .stat-item'))
+      .some(item => item.textContent.includes('Shift_JIS') && item.querySelector('.stat-value').textContent === '6'));
+    console.log('PASS character counts (graphemes, lines, Shift_JIS bytes)');
+
+    // 基数変換
+    await menu('base-convert');
+    await page.locator('#base-input').fill('0xff');
+    await page.waitForFunction(() => document.querySelector('#base-result-2')?.value === '11111111');
+    assert.equal(await value('#base-result-10'), '255');
+    await page.locator('#base-input').fill('-1');
+    await waitText('#base-results', '2の補数（8ビット');
+    await page.locator('#base-input').fill('0b102');
+    await waitText('#base-input + .tool-message', '2進数の数字ではありません');
+    console.log('PASS base conversion with prefixes, two\'s complement and errors');
+
+    // ハッシュ（HMAC・Base64・入力しながら計算）
+    await menu('hash');
+    await page.locator('#hash-mode').selectOption('hmac');
+    await page.locator('#hash-key').fill('Jefe');
+    await page.locator('#hash-input').fill('what do ya want for nothing?');
+    await page.waitForFunction(() => document.querySelector('#hash-result').value === '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843');
+    assert.equal(await value('#hash-result-base64'), 'W9zBRr9gdU5qBCQmCJV1x1oAPwidJzmDnexYuWTsOEM=');
+    await page.locator('#hash-mode').selectOption('pbkdf2');
+    await page.locator('#hash-algorithm').selectOption('SHA-1');
+    await page.locator('#hash-input').fill('password');
+    await page.locator('#hash-salt').fill('salt');
+    await page.locator('#hash-iterations').fill('2');
+    await page.locator('#hash-bits').fill('160');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await page.waitForFunction(() => document.querySelector('#hash-result').value === 'ea6c014dc72d6f8ccd1ed92ace1d41f0d8de8957');
+    console.log('PASS HMAC, PBKDF2 (Ctrl+Enter) and Base64 output');
+
+    // JWT（ES256の署名・公開鍵での検証）
+    await menu('jwt');
+    const keys = await page.evaluate(async () => {
+      const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      const pem = (label, buffer) => `-----BEGIN ${label}-----\n${btoa(String.fromCharCode(...new Uint8Array(buffer)))}\n-----END ${label}-----`;
+      return { privateKey: pem('PRIVATE KEY', await crypto.subtle.exportKey('pkcs8', pair.privateKey)), publicKey: pem('PUBLIC KEY', await crypto.subtle.exportKey('spki', pair.publicKey)) };
+    });
+    await page.locator('[data-jwt-tab="encode"]').click();
+    await page.locator('#jwt-algorithm').selectOption('ES256');
+    await page.locator('#jwt-secret-input').fill(keys.privateKey);
+    await page.locator('#jwt-encode').click();
+    await page.waitForFunction(() => document.querySelector('#jwt-encoded-output').value.split('.').length === 3);
+    const esToken = await value('#jwt-encoded-output');
+    await page.locator('[data-jwt-tab="decode"]').click();
+    await page.locator('#jwt-input').fill(esToken);
+    await page.waitForFunction(() => document.querySelector('#jwt-header-output').value.includes('ES256'));
+    await page.locator('#jwt-verify-secret').fill(keys.publicKey);
+    await page.locator('#jwt-verify').click();
+    await page.waitForFunction(() => document.querySelector('#jwt-verify-result').value.startsWith('✓'));
+    await page.locator('#jwt-verify-secret').fill('not-a-key');
+    await page.locator('#jwt-verify').click();
+    await page.waitForFunction(() => document.querySelector('#jwt-verify-result').value.includes('公開鍵'));
+    console.log('PASS JWT ES256 signing with PKCS#8 and verification with SPKI');
+
+    // UNIXタイムスタンプ（タイムゾーン・自動判定）
+    await menu('datetime');
+    await page.locator('#timestamp-zone').selectOption('Asia/Tokyo');
+    await page.locator('#timestamp-input').fill('1700000000123');
+    await page.waitForFunction(() => document.querySelector('#timestamp-iso')?.value === '2023-11-15T07:13:20.123+09:00');
+    await waitText('#convert-timestamp + .tool-message', 'ミリ秒として変換しました');
+    assert.equal(await value('#timestamp-iso-utc'), '2023-11-14T22:13:20.123Z');
+    await page.locator('#timestamp-zone').selectOption('America/New_York');
+    await page.waitForFunction(() => document.querySelector('#timestamp-iso')?.value === '2023-11-14T17:13:20.123-05:00');
+    await page.locator('#date-input').fill('2026-07-01');
+    await page.locator('#time-input').fill('12:00:00');
+    await page.waitForFunction(() => document.querySelector('#date-timestamp-seconds')?.value === '1782921600');
+    await page.locator('#datetime-string-input').fill('2026-12-05T10:00:00+09:00');
+    await page.waitForFunction(() => document.querySelector('#datetime-string-milliseconds')?.value === '1796432400000');
+    console.log('PASS timestamps with time zones, unit detection and date strings');
+
+    // エンコード（Base64URL・Unicode・Punycode・HTMLデコードの安全性）
+    await menu('encode-decode');
+    const encodeWith = async (type, input, button) => {
+      await page.locator('#encoding-type').selectOption(type);
+      await page.locator('#input-text').fill(input);
+      await page.locator(button).click();
+      return value('#output-text');
+    };
+    assert.equal(await encodeWith('base64url', '??>', '#encode-button'), 'Pz8-');
+    assert.equal(await encodeWith('unicode', 'あ', '#encode-button'), '\\u3042');
+    assert.equal(await encodeWith('punycode', '日本語.jp', '#encode-button'), 'xn--wgv71a119e.jp');
+    assert.equal(await encodeWith('punycode', 'xn--wgv71a119e.jp', '#decode-button'), '日本語.jp');
+    assert.equal(await encodeWith('html', '&lt;b&gt;&copy;<img src=x onerror="window.pwned=1">', '#decode-button'), '<b>©');
+    assert.equal(await page.evaluate(() => window.pwned), undefined);
+    console.log('PASS Base64URL, Unicode escape, Punycode and safe HTML decoding');
+
+    // UUID v7
+    await menu('generator');
+    await page.locator('#uuid-version').selectOption('v7');
+    await page.locator('#uuid-count').fill('3');
+    await page.locator('#generate-uuid').click();
+    const v7 = (await value('#uuid-result')).split('\n');
+    assert.equal(v7.length, 3);
+    v7.forEach(item => assert.match(item, /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/));
+    assert.deepEqual([...v7].sort(), v7);
+    console.log('PASS UUID v7 generation in time order');
+
+    // ファイルのドロップ
+    await menu('json');
+    await page.locator('#json-input').evaluate(element => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['{"dropped": true}'], 'sample.json', { type: 'application/json' }));
+      for (const type of ['dragenter', 'dragover', 'drop']) {
+        element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer }));
+      }
+    });
+    await page.waitForFunction(() => document.querySelector('#json-input').value === '{"dropped": true}');
+    await waitText('#json-input + .tool-message', 'sample.json');
+    await menu('charset');
+    await page.locator('#charset-input').evaluate(element => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([new Uint8Array([0x82, 0xa0])], 'sjis.txt'));
+      element.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    });
+    await page.waitForFunction(() => document.querySelector('#charset-input').value === '82 a0');
+    assert.equal(await page.locator('#charset-input-mode').inputValue(), 'hex');
+    console.log('PASS file drop into text fields and binary drop into charset conversion');
+
     assert.deepEqual(errors, []);
     const manifest = await page.evaluate(() => chrome.runtime.getManifest());
-    assert.equal(manifest.version, '0.7.1');
+    assert.equal(manifest.version, '0.8.0');
     assert.deepEqual(manifest.permissions, ['clipboardWrite']);
-    console.log('PASS no uncaught page errors, version 0.7.1 and unchanged minimal permissions');
+    console.log('PASS no uncaught page errors, version 0.8.0 and unchanged minimal permissions');
   } finally {
     if (context) await context.close();
     await fs.rm(profile, { recursive: true, force: true });

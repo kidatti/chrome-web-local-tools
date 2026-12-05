@@ -1,236 +1,201 @@
 /**
- * UNIXタイムスタンプ変換機能
+ * UNIXタイムスタンプ変換機能（タイムゾーン指定・ISO 8601・RFC 2822・相対時間）
  */
 function initUnixTimestampTab() {
   const contentElement = document.getElementById('datetime-content');
-  if (!contentElement) {
-    console.error('UNIX Timestamp content element not found');
-    return;
-  }
-  // タブのHTMLを設定
+  if (!contentElement) return;
   contentElement.innerHTML = `
     <h2>UNIXタイムスタンプ</h2>
-    
+
+    <div class="form-group">
+      <label for="timestamp-zone">タイムゾーン（表示と入力に使います）:</label>
+      <select id="timestamp-zone"></select>
+    </div>
+
     <div class="section">
       <h3>現在のタイムスタンプ</h3>
-      <div class="form-group">
-        <label>現在のUNIXタイムスタンプ (秒):</label>
-        <div class="input-with-button">
-          <input type="text" id="current-timestamp-seconds" readonly>
-          <button id="copy-timestamp-seconds" class="copy-button">コピー</button>
-        </div>
-      </div>
-      
-      <div class="form-group">
-        <label>現在のUNIXタイムスタンプ (ミリ秒):</label>
-        <div class="input-with-button">
-          <input type="text" id="current-timestamp-milliseconds" readonly>
-          <button id="copy-timestamp-milliseconds" class="copy-button">コピー</button>
-        </div>
-      </div>
-      
+      <div id="current-timestamp-results" class="result-grid"></div>
       <button id="refresh-timestamp">更新</button>
     </div>
-    
+
     <div class="section">
       <h3>タイムスタンプ → 日時</h3>
-      <div class="form-group">
-        <label for="timestamp-input">UNIXタイムスタンプ入力:</label>
-        <input type="text" id="timestamp-input" placeholder="UNIXタイムスタンプを入力してください">
+      <div class="inline-options">
+        <div class="form-group">
+          <label for="timestamp-input">UNIXタイムスタンプ:</label>
+          <input type="text" id="timestamp-input" placeholder="例: 1700000000、1700000000123" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="timestamp-unit">単位:</label>
+          <select id="timestamp-unit">
+            <option value="auto">自動判定（桁数から）</option>
+            <option value="seconds">秒</option>
+            <option value="milliseconds">ミリ秒</option>
+            <option value="microseconds">マイクロ秒</option>
+            <option value="nanoseconds">ナノ秒</option>
+          </select>
+        </div>
       </div>
-      
-      <div class="form-group">
-        <label for="timestamp-unit">単位:</label>
-        <select id="timestamp-unit">
-          <option value="seconds">秒</option>
-          <option value="milliseconds">ミリ秒</option>
-        </select>
-      </div>
-      
       <button id="convert-timestamp">変換</button>
-      
-      <div class="form-group">
-        <label for="timestamp-result">日時結果:</label>
-        <input type="text" id="timestamp-result" readonly>
-      </div>
-      
-      <div class="form-group">
-        <label for="timestamp-iso">ISO 8601形式:</label>
-        <input type="text" id="timestamp-iso" readonly>
-      </div>
-      
-      <div class="form-group">
-        <label for="timestamp-locale">ローカル形式:</label>
-        <input type="text" id="timestamp-locale" readonly>
-      </div>
-      
-      <button id="copy-timestamp-result" class="copy-button">結果をコピー</button>
+      <div id="timestamp-results" class="result-grid"></div>
     </div>
-    
+
     <div class="section">
       <h3>日時 → タイムスタンプ</h3>
-      <div class="form-group">
-        <label for="date-input">日付入力:</label>
-        <input type="date" id="date-input">
+      <div class="inline-options">
+        <div class="form-group">
+          <label for="date-input">日付:</label>
+          <input type="date" id="date-input">
+        </div>
+        <div class="form-group">
+          <label for="time-input">時刻:</label>
+          <input type="time" id="time-input" step="1">
+        </div>
       </div>
-      
-      <div class="form-group">
-        <label for="time-input">時間入力:</label>
-        <input type="time" id="time-input" step="1">
-      </div>
-      
       <button id="convert-date">変換</button>
-      
+      <div id="date-results" class="result-grid"></div>
+    </div>
+
+    <div class="section">
+      <h3>日時文字列 → タイムスタンプ</h3>
       <div class="form-group">
-        <label for="date-timestamp-seconds">UNIXタイムスタンプ (秒):</label>
-        <div class="input-with-button">
-          <input type="text" id="date-timestamp-seconds" readonly>
-          <button id="copy-date-timestamp-seconds" class="copy-button">コピー</button>
-        </div>
+        <label for="datetime-string-input">日時文字列（ISO 8601 / RFC 2822）:</label>
+        <input type="text" id="datetime-string-input" placeholder="例: 2026-12-05T10:00:00+09:00、Sat, 05 Dec 2026 01:00:00 GMT" spellcheck="false" autocomplete="off">
+        <p class="tool-help">タイムゾーンの指定がない日時は、上で選んだタイムゾーンの日時として扱います。</p>
       </div>
-      
-      <div class="form-group">
-        <label for="date-timestamp-milliseconds">UNIXタイムスタンプ (ミリ秒):</label>
-        <div class="input-with-button">
-          <input type="text" id="date-timestamp-milliseconds" readonly>
-          <button id="copy-date-timestamp-milliseconds" class="copy-button">コピー</button>
-        </div>
-      </div>
+      <button id="convert-datetime-string">変換</button>
+      <div id="datetime-string-results" class="result-grid"></div>
     </div>
   `;
-  
-  // 要素の取得
-  const currentTimestampSeconds = document.getElementById('current-timestamp-seconds');
-  const currentTimestampMilliseconds = document.getElementById('current-timestamp-milliseconds');
-  const refreshTimestampButton = document.getElementById('refresh-timestamp');
-  const copyTimestampSecondsButton = document.getElementById('copy-timestamp-seconds');
-  const copyTimestampMillisecondsButton = document.getElementById('copy-timestamp-milliseconds');
-  
-  const timestampInput = document.getElementById('timestamp-input');
-  const timestampUnit = document.getElementById('timestamp-unit');
-  const convertTimestampButton = document.getElementById('convert-timestamp');
-  const timestampResult = document.getElementById('timestamp-result');
-  const timestampIso = document.getElementById('timestamp-iso');
-  const timestampLocale = document.getElementById('timestamp-locale');
-  const copyTimestampResultButton = document.getElementById('copy-timestamp-result');
-  
-  const dateInput = document.getElementById('date-input');
-  const timeInput = document.getElementById('time-input');
-  const convertDateButton = document.getElementById('convert-date');
-  const dateTimestampSeconds = document.getElementById('date-timestamp-seconds');
-  const dateTimestampMilliseconds = document.getElementById('date-timestamp-milliseconds');
-  const copyDateTimestampSecondsButton = document.getElementById('copy-date-timestamp-seconds');
-  const copyDateTimestampMillisecondsButton = document.getElementById('copy-date-timestamp-milliseconds');
-  
-  // 現在のタイムスタンプを更新
-  function updateCurrentTimestamp() {
-    const now = new Date();
-    currentTimestampSeconds.value = Math.floor(now.getTime() / 1000);
-    currentTimestampMilliseconds.value = now.getTime();
+
+  const $ = id => document.getElementById(id);
+  const zone = $('timestamp-zone');
+  const timestampInput = $('timestamp-input');
+  const timestampUnit = $('timestamp-unit');
+  const convertTimestampButton = $('convert-timestamp');
+  const dateInput = $('date-input');
+  const timeInput = $('time-input');
+  const convertDateButton = $('convert-date');
+  const stringInput = $('datetime-string-input');
+  const convertStringButton = $('convert-datetime-string');
+  const unitNames = { seconds: '秒', milliseconds: 'ミリ秒', microseconds: 'マイクロ秒', nanoseconds: 'ナノ秒' };
+
+  const localZone = DateTools.localTimeZone();
+  const fragment = document.createDocumentFragment();
+  for (const name of DateTools.timeZones()) {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name === localZone ? `${name}（この端末）` : name;
+    fragment.append(option);
   }
-  
-  // 初期表示時に現在のタイムスタンプを設定
-  updateCurrentTimestamp();
-  
-  // 更新ボタンのイベント
-  refreshTimestampButton.addEventListener('click', updateCurrentTimestamp);
-  
-  // タイムスタンプから日時への変換
-  convertTimestampButton.addEventListener('click', () => {
-    const timestamp = timestampInput.value.trim();
-    const unit = timestampUnit.value;
-    
-    if (!timestamp) {
-      showToolMessage(convertTimestampButton, 'タイムスタンプを入力してください');
+  zone.append(fragment);
+  zone.value = localZone;
+  if (zone.value !== localZone) zone.value = 'UTC';
+
+  // 日時の表示行。ms はUNIXミリ秒。
+  function dateRows(ms, prefix) {
+    const formatted = DateTools.format(ms, zone.value);
+    const utc = DateTools.format(ms, 'UTC');
+    return [
+      { label: '日時', value: formatted.display, id: `${prefix}-display` },
+      { label: 'ISO 8601', value: formatted.iso, id: `${prefix}-iso` },
+      { label: 'ISO 8601（UTC）', value: utc.iso, id: `${prefix}-iso-utc` },
+      { label: 'RFC 2822', value: formatted.rfc2822, id: `${prefix}-rfc2822` },
+      { label: '相対時間', value: DateTools.relative(ms), id: `${prefix}-relative` }
+    ];
+  }
+
+  function timestampRows(ms, prefix) {
+    return [
+      { label: 'UNIXタイムスタンプ（秒）', value: String(Math.floor(ms / 1000)), id: `${prefix}-seconds` },
+      { label: 'UNIXタイムスタンプ（ミリ秒）', value: String(ms), id: `${prefix}-milliseconds` },
+      { label: 'ISO 8601（UTC）', value: DateTools.format(ms, 'UTC').iso, id: `${prefix}-iso-utc` }
+    ];
+  }
+
+  function updateCurrent() {
+    const now = Date.now();
+    renderResultRows($('current-timestamp-results'), [
+      { label: '秒', value: String(Math.floor(now / 1000)), id: 'current-timestamp-seconds' },
+      { label: 'ミリ秒', value: String(now), id: 'current-timestamp-milliseconds' },
+      { label: '日時', value: DateTools.format(now, zone.value).display, id: 'current-timestamp-display' }
+    ]);
+  }
+
+  function convertTimestamp({ quiet = false } = {}) {
+    const results = $('timestamp-results');
+    if (!timestampInput.value.trim()) {
+      results.replaceChildren();
+      showToolMessage(convertTimestampButton, quiet ? '' : 'タイムスタンプを入力してください');
       return;
     }
-    
     try {
-      // 数値に変換
-      const timestampValue = parseInt(timestamp, 10);
-      if (isNaN(timestampValue)) {
-        throw new Error('無効なタイムスタンプです');
-      }
-      
-      // 単位に応じて日時オブジェクトを作成
-      const date = new Date(unit === 'seconds' ? timestampValue * 1000 : timestampValue);
-      
-      // 結果を表示
-      timestampResult.value = date.toString();
-      timestampIso.value = date.toISOString();
-      timestampLocale.value = date.toLocaleString();
-      showToolMessage(convertTimestampButton, '');
+      const { milliseconds, unit } = DateTools.parseTimestamp(timestampInput.value, timestampUnit.value);
+      renderResultRows(results, dateRows(milliseconds, 'timestamp'));
+      showToolMessage(convertTimestampButton, timestampUnit.value === 'auto' ? `${unitNames[unit]}として変換しました` : '', 'info');
     } catch (error) {
+      results.replaceChildren();
       showToolMessage(convertTimestampButton, `エラー: ${error.message}`);
     }
-  });
-  
-  // 日時からタイムスタンプへの変換
-  convertDateButton.addEventListener('click', () => {
-    const dateValue = dateInput.value;
-    const timeValue = timeInput.value || '00:00:00';
-    
-    if (!dateValue) {
-      showToolMessage(convertDateButton, '日付を入力してください');
+  }
+
+  function convertDate({ quiet = false } = {}) {
+    const results = $('date-results');
+    if (!dateInput.value) {
+      results.replaceChildren();
+      showToolMessage(convertDateButton, quiet ? '' : '日付を入力してください');
       return;
     }
-    
     try {
-      // 日時文字列を作成
-      const dateTimeString = `${dateValue}T${timeValue}`;
-      
-      // 日時オブジェクトを作成
-      const date = new Date(dateTimeString);
-      
-      // タイムスタンプを計算
-      const timestampMilliseconds = date.getTime();
-      if (Number.isNaN(timestampMilliseconds)) {
-        throw new Error('日時の形式が正しくありません');
-      }
-      const timestampSeconds = Math.floor(timestampMilliseconds / 1000);
-      
-      // 結果を表示
-      dateTimestampSeconds.value = timestampSeconds;
-      dateTimestampMilliseconds.value = timestampMilliseconds;
-      showToolMessage(convertDateButton, '');
+      const ms = DateTools.parseDateTimeInput(dateInput.value, timeInput.value, zone.value);
+      renderResultRows(results, timestampRows(ms, 'date-timestamp'));
+      showToolMessage(convertDateButton, `${zone.value} の日時として変換しました`, 'info');
     } catch (error) {
+      results.replaceChildren();
       showToolMessage(convertDateButton, `エラー: ${error.message}`);
     }
-  });
-  
-  // コピーボタンのイベント
-  copyTimestampSecondsButton.addEventListener('click', (e) => {
-    copyToClipboard(currentTimestampSeconds.value, e.currentTarget);
+  }
+
+  function convertString({ quiet = false } = {}) {
+    const results = $('datetime-string-results');
+    const text = stringInput.value.trim();
+    if (!text) {
+      results.replaceChildren();
+      showToolMessage(convertStringButton, quiet ? '' : '日時文字列を入力してください');
+      return;
+    }
+    try {
+      // タイムゾーンのないISO形式は、選択したタイムゾーンの壁時計として解釈する。
+      const local = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?))?$/.exec(text);
+      const ms = local ? DateTools.parseDateTimeInput(local[1], local[2] || '00:00', zone.value) : Date.parse(text);
+      if (Number.isNaN(ms)) throw new Error('日時文字列として読み込めません');
+      renderResultRows(results, [...timestampRows(ms, 'datetime-string'), ...dateRows(ms, 'datetime-string').slice(0, 1)]);
+      showToolMessage(convertStringButton, '');
+    } catch (error) {
+      results.replaceChildren();
+      showToolMessage(convertStringButton, `エラー: ${error.message}`);
+    }
+  }
+
+  $('refresh-timestamp').addEventListener('click', updateCurrent);
+  convertTimestampButton.addEventListener('click', () => convertTimestamp());
+  convertDateButton.addEventListener('click', () => convertDate());
+  convertStringButton.addEventListener('click', () => convertString());
+  onInputSettled([timestampInput, timestampUnit], () => convertTimestamp({ quiet: true }));
+  onInputSettled([dateInput, timeInput], () => convertDate({ quiet: true }));
+  onInputSettled([stringInput], () => convertString({ quiet: true }));
+  zone.addEventListener('change', () => {
+    updateCurrent();
+    convertTimestamp({ quiet: true });
+    convertDate({ quiet: true });
+    convertString({ quiet: true });
   });
 
-  copyTimestampMillisecondsButton.addEventListener('click', (e) => {
-    copyToClipboard(currentTimestampMilliseconds.value, e.currentTarget);
-  });
-
-  copyTimestampResultButton.addEventListener('click', (e) => {
-    copyToClipboard(timestampResult.value, e.currentTarget);
-  });
-
-  copyDateTimestampSecondsButton.addEventListener('click', (e) => {
-    copyToClipboard(dateTimestampSeconds.value, e.currentTarget);
-  });
-
-  copyDateTimestampMillisecondsButton.addEventListener('click', (e) => {
-    copyToClipboard(dateTimestampMilliseconds.value, e.currentTarget);
-  });
-  
-  // 現在の日時を設定
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  const hours = String(today.getHours()).padStart(2, '0');
-  const minutes = String(today.getMinutes()).padStart(2, '0');
-  const seconds = String(today.getSeconds()).padStart(2, '0');
-  
-  dateInput.value = `${year}-${month}-${day}`;
-  timeInput.value = `${hours}:${minutes}:${seconds}`;
+  // 初期値は現在の日時（選択中のタイムゾーン）
+  const now = DateTools.format(Date.now(), zone.value).iso;
+  dateInput.value = now.slice(0, 10);
+  timeInput.value = now.slice(11, 19);
+  updateCurrent();
 }
 
-// DOMContentLoaded時に初期化を実行
 document.addEventListener('DOMContentLoaded', initUnixTimestampTab);

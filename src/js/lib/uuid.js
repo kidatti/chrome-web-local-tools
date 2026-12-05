@@ -35,19 +35,61 @@
     };
   }
 
-  function generateBatch(version, format, count, generateV1) {
+  // RFC 9562 §5.7: 先頭48ビットがUNIXミリ秒。同一ミリ秒内は rand_a を12ビットのカウンタとして使い、生成順に並ぶようにする。
+  function createV7Generator() {
+    let lastMillis = -1;
+    let counter = 0;
+
+    return function generateV7(milliseconds = Date.now()) {
+      if (!Number.isSafeInteger(milliseconds) || milliseconds < 0 || milliseconds >= 2 ** 48) {
+        throw new Error('日時がUUID v7の範囲外です');
+      }
+      const random = crypto.getRandomValues(new Uint8Array(10));
+      if (milliseconds > lastMillis) {
+        // カウンタの初期値は上位を0にして、同一ミリ秒で多く生成しても溢れにくくする。
+        counter = ((random[0] & 0x07) << 8) | random[1];
+        lastMillis = milliseconds;
+      } else {
+        // 時計が戻った場合も直前の時刻を使い、順序を保つ。
+        counter++;
+        if (counter > 0xfff) {
+          lastMillis++;
+          counter = 0;
+        }
+      }
+      const time = hex(lastMillis, 12);
+      const randB = Array.from(random.slice(2), byte => hex(byte, 2)).join('');
+      const variant = hex((parseInt(randB.slice(0, 2), 16) & 0x3f) | 0x80, 2);
+      return `${time.slice(0, 8)}-${time.slice(8)}-7${hex(counter, 3)}-${variant}${randB.slice(2, 4)}-${randB.slice(4, 16)}`;
+    };
+  }
+
+  // UUIDから日時を取り出す（v1 / v7）。それ以外のバージョンはnull。
+  function extractTime(uuid) {
+    const clean = uuid.trim().replace(/[{}]/g, '').replace(/-/g, '').toLowerCase();
+    if (!/^[0-9a-f]{32}$/.test(clean)) throw new Error('UUIDの形式が正しくありません');
+    const version = parseInt(clean[12], 16);
+    if (version === 7) return { version, milliseconds: parseInt(clean.slice(0, 12), 16) };
+    if (version === 1) {
+      const timestamp = BigInt(`0x${clean.slice(13, 16)}${clean.slice(8, 12)}${clean.slice(0, 8)}`);
+      return { version, milliseconds: Number((timestamp - 122192928000000000n) / 10000n) };
+    }
+    return { version, milliseconds: null };
+  }
+
+  function generateBatch(version, format, count, generateV1, generateV7 = createV7Generator()) {
     if (!Number.isInteger(count) || count < 1 || count > 100) {
       throw new Error('生成数は1〜100の整数を入力してください');
     }
-    if (!['v1', 'v4'].includes(version)) throw new Error('未対応のUUIDバージョンです');
+    if (!['v1', 'v4', 'v7'].includes(version)) throw new Error('未対応のUUIDバージョンです');
     if (!['standard', 'no-dash', 'braces'].includes(format)) throw new Error('未対応の形式です');
     return Array.from({ length: count }, () => {
-      let uuid = version === 'v4' ? generateV4() : generateV1();
+      let uuid = version === 'v4' ? generateV4() : version === 'v7' ? generateV7() : generateV1();
       if (format === 'no-dash') uuid = uuid.replace(/-/g, '');
       if (format === 'braces') uuid = `{${uuid}}`;
       return uuid;
     });
   }
 
-  return { generateV4, createV1Generator, generateBatch };
+  return { generateV4, createV1Generator, createV7Generator, extractTime, generateBatch };
 });

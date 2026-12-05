@@ -1,0 +1,405 @@
+/* 0.8.0で追加した共通UI（検索・テーマ・結果行・統計）とダークモード */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* サイドバー */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-tools {
+  padding: 0 12px 12px;
+}
+
+#tool-search {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #4a5d70;
+  border-radius: 4px;
+  background-color: #233140;
+  color: #fff;
+  font-size: 14px;
+}
+
+#tool-search::placeholder {
+  color: #9fb0c0;
+}
+
+.menu-item[hidden] {
+  display: none;
+}
+
+.menu-item:focus-visible,
+.theme-toggle:focus-visible {
+  outline: 2px solid #85c1e9;
+  outline-offset: -2px;
+}
+
+.tool-search-empty {
+  padding: 10px 20px;
+  color: #9fb0c0;
+  font-size: 13px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 12px 0;
+}
+
+.theme-toggle {
+  width: 100%;
+  padding: 8px 10px;
+  background-color: transparent;
+  border: 1px solid #4a5d70;
+  color: #dfe6ec;
+  font-size: 13px;
+}
+
+.theme-toggle:hover {
+  background-color: #34495e;
+}
+
+.shortcut-help {
+  margin-top: 10px;
+  color: #9fb0c0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ファイルのドロップ */
+.drop-active {
+  outline: 3px dashed #3498db;
+  outline-offset: 2px;
+  background-color: #eef6ff;
+}
+
+/* 結果行（ラベル・値・コピー） */
+.result-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.result-row label {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.result-line {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.result-line input,
+.result-line textarea {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 14px;
+}
+
+.result-line textarea {
+  min-height: 0;
+}
+
+.copy-button.result-copy {
+  margin-top: 0;
+  padding: 8px 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.inline-number {
+  display: inline-block;
+  width: 80px !important;
+  padding: 4px 8px !important;
+  margin-left: 4px;
+}
+
+.base-select {
+  flex: 0 0 300px;
+}
+
+.checkbox-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-weight: normal;
+  font-size: 14px;
+}
+
+.checkbox-group input[type="checkbox"],
+.checkbox-group input[type="radio"] {
+  width: auto;
+}
+
+/* 統計 */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-item {
+  padding: 12px 14px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background-color: #fafbfc;
+}
+
+.stat-main {
+  border-color: #3498db;
+  background-color: #eef6ff;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  color: #666;
+  font-size: 13px;
+}
+
+/* 入力形式などの切り替え */
+.inline-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.inline-options .form-group {
+  flex: 1 1 200px;
+}
+
+@media (max-width: 768px) {
+  .sidebar-footer {
+    padding-bottom: 8px;
+  }
+
+  .base-select {
+    flex: 1 1 auto;
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+}
+
+/* ===== ダークモード ===== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] .fullpage-container,
+[data-theme="dark"] .content-area {
+  background-color: #1e1f22;
+  color: #e3e5e8;
+}
+
+[data-theme="dark"] .sidebar {
+  background-color: #15181c;
+  box-shadow: none;
+  border-right: 1px solid #2b2e33;
+}
+
+[data-theme="dark"] .menu-item:hover,
+[data-theme="dark"] .menu-item.active,
+[data-theme="dark"] .theme-toggle:hover {
+  background-color: #252b33;
+}
+
+[data-theme="dark"] #tool-search {
+  background-color: #23272d;
+  border-color: #3b4048;
+}
+
+[data-theme="dark"] h1,
+[data-theme="dark"] h2 {
+  color: #eef0f2;
+  border-bottom-color: #33363b;
+}
+
+[data-theme="dark"] h3 {
+  color: #c9d3de;
+}
+
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="number"],
+[data-theme="dark"] input[type="search"]:not(#tool-search),
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="time"],
+[data-theme="dark"] input[type="datetime-local"],
+[data-theme="dark"] input[type="password"],
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  background-color: #2a2c30;
+  color: #e3e5e8;
+  border-color: #45484e;
+}
+
+[data-theme="dark"] textarea[readonly],
+[data-theme="dark"] input[readonly] {
+  background-color: #232528;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #7d838b;
+}
+
+[data-theme="dark"] button:not(.copy-button):not(.copy-btn):not(.theme-toggle):not(.tab-button) {
+  background-color: #2f73b0;
+}
+
+[data-theme="dark"] button:not(.copy-button):not(.copy-btn):not(.theme-toggle):not(.tab-button):hover {
+  background-color: #3b84c5;
+}
+
+[data-theme="dark"] .copy-button,
+[data-theme="dark"] .copy-btn {
+  background-color: #23874d;
+}
+
+[data-theme="dark"] .tool-help,
+[data-theme="dark"] .stat-label,
+[data-theme="dark"] .diff-message,
+[data-theme="dark"] footer {
+  color: #a3a9b1;
+}
+
+[data-theme="dark"] .tool-message[data-type="error"] {
+  background-color: #3a2226;
+  border-left-color: #e5534b;
+  color: #f4b6b2;
+}
+
+[data-theme="dark"] .tool-message[data-type="info"] {
+  background-color: #1d2c3b;
+  border-left-color: #4a9ad8;
+  color: #b5d5f0;
+}
+
+[data-theme="dark"] .result-box,
+[data-theme="dark"] .diff-result,
+[data-theme="dark"] .params-table,
+[data-theme="dark"] .stat-item {
+  background-color: #232528;
+  border-color: #3b3e44;
+}
+
+[data-theme="dark"] .stat-main {
+  background-color: #1d2c3b;
+  border-color: #4a9ad8;
+}
+
+[data-theme="dark"] .param-name {
+  background-color: #2a2c30;
+}
+
+[data-theme="dark"] .param-name,
+[data-theme="dark"] .param-value,
+[data-theme="dark"] .param-row,
+[data-theme="dark"] .comparison-table th,
+[data-theme="dark"] .comparison-table td,
+[data-theme="dark"] .left-line-num,
+[data-theme="dark"] .right-line-num,
+[data-theme="dark"] .section {
+  border-color: #3b3e44;
+}
+
+[data-theme="dark"] .line-number {
+  color: #8b929a;
+  background-color: transparent;
+}
+
+[data-theme="dark"] .diff-added,
+[data-theme="dark"] .comparison-added {
+  background-color: #1d3a29;
+  color: #a7e3b9;
+}
+
+[data-theme="dark"] .diff-removed,
+[data-theme="dark"] .comparison-removed {
+  background-color: #452328;
+  color: #f4b6bd;
+}
+
+[data-theme="dark"] .comparison-changed {
+  background-color: #3d3519;
+  color: #f0dc9a;
+}
+
+[data-theme="dark"] .regex-match {
+  background-color: #7a6400;
+  color: #fff;
+}
+
+[data-theme="dark"] .tabs {
+  border-bottom-color: #3b3e44;
+}
+
+[data-theme="dark"] .tab-button {
+  background-color: #2a2c30;
+  color: #a3a9b1;
+}
+
+[data-theme="dark"] .tab-button:hover {
+  background-color: #33363b;
+  color: #e3e5e8;
+}
+
+[data-theme="dark"] .tab-button.active {
+  background-color: #1e1f22;
+  color: #eef0f2;
+}
+
+[data-theme="dark"] .drop-active {
+  background-color: #1d2c3b;
+}
+
+[data-theme="dark"] .color-preview-box,
+[data-theme="dark"] .color-preview,
+[data-theme="dark"] input[type="color"] {
+  border-color: #45484e;
+}
+
+/* Markdown/CSVの画面はインラインスタイルの背景色を持つため上書きする */
+[data-theme="dark"] .conversion-direction,
+[data-theme="dark"] .options-section {
+  background: #232528 !important;
+}
+
+[data-theme="dark"] .options-section h4 {
+  color: #c9d3de !important;
+}
+
+[data-theme="dark"] #markdown-csv-content select {
+  border-color: #45484e !important;
+}
+
+.jwt-subheading {
+  font-size: 16px;
+  margin-top: 20px;
+  margin-bottom: 10px;
+  color: #555;
+}
+
+[data-theme="dark"] .jwt-subheading {
+  color: #c9d3de;
+}

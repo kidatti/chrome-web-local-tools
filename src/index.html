@@ -6,6 +6,8 @@
   <title>Web開発ツール</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/fullpage.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <script src="js/theme-init.js"></script>
 </head>
 <body>
   <!-- 開発環境バナー -->
@@ -15,26 +17,38 @@
     <div class="two-column-layout">
       <!-- 左側メニュー -->
       <div class="sidebar">
-        <nav class="menu">
+        <div class="sidebar-tools">
+          <label for="tool-search" class="visually-hidden">ツールを検索</label>
+          <input type="search" id="tool-search" placeholder="ツールを検索 (Ctrl+K)" autocomplete="off" spellcheck="false">
+        </div>
+        <nav class="menu" aria-label="ツール">
           <ul>
-            <li class="menu-item active" data-content="encode-decode">URL/Base64/HTML</li>
-            <li class="menu-item" data-content="markdown-csv">Markdown/CSV/TSV</li>
-            <li class="menu-item" data-content="charset">文字コード変換</li>
-            <li class="menu-item" data-content="json">JSONパース</li>
-            <li class="menu-item" data-content="json-compare">JSON比較</li>
-            <li class="menu-item" data-content="regex">正規表現テスター</li>
-            <li class="menu-item" data-content="jwt">JWT</li>
-            <li class="menu-item" data-content="datetime">UNIXタイムスタンプ</li>
-            <li class="menu-item" data-content="datetime-diff">日時比較</li>
-            <li class="menu-item" data-content="hash">ハッシュ生成</li>
-            <li class="menu-item" data-content="random">ランダム値生成</li>
-            <li class="menu-item" data-content="generator">UUID生成</li>
-            <li class="menu-item" data-content="hex-binary">HEX/Binary</li>
-            <li class="menu-item" data-content="color">カラーコード</li>
-            <li class="menu-item" data-content="url-parser">URLパーサー</li>
-            <li class="menu-item" data-content="text-diff">Text Diff</li>
+            <li class="menu-item active" data-content="encode-decode" data-keywords="url base64 base64url html punycode unicode escape エンコード デコード エスケープ">URL/Base64/HTML</li>
+            <li class="menu-item" data-content="markdown-csv" data-keywords="markdown csv tsv 表 テーブル table">Markdown/CSV/TSV</li>
+            <li class="menu-item" data-content="charset" data-keywords="charset encoding sjis shift_jis euc-jp utf-8 utf-16 jis もじこーど">文字コード変換</li>
+            <li class="menu-item" data-content="json" data-keywords="json format minify parse stringify 整形 じぇいそん">JSONパース</li>
+            <li class="menu-item" data-content="json-compare" data-keywords="json diff compare pointer 差分 ひかく">JSON比較</li>
+            <li class="menu-item" data-content="regex" data-keywords="regex regexp 正規表現 せいきひょうげん replace">正規表現テスター</li>
+            <li class="menu-item" data-content="jwt" data-keywords="jwt token jws rs256 es256 hs256 署名">JWT</li>
+            <li class="menu-item" data-content="datetime" data-keywords="unix timestamp epoch date time timezone iso8601 日時 時刻 たいむすたんぷ">UNIXタイムスタンプ</li>
+            <li class="menu-item" data-content="datetime-diff" data-keywords="date diff 日時 差分 期間">日時比較</li>
+            <li class="menu-item" data-content="hash" data-keywords="hash sha sha256 hmac pbkdf2 digest checksum はっしゅ">ハッシュ生成</li>
+            <li class="menu-item" data-content="random" data-keywords="random password パスワード 乱数 らんだむ">ランダム値生成</li>
+            <li class="menu-item" data-content="generator" data-keywords="uuid guid v4 v7 v1 ゆーゆーあいでぃー">UUID生成</li>
+            <li class="menu-item" data-content="hex-binary" data-keywords="hex binary 16進数 2進数">HEX/Binary</li>
+            <li class="menu-item" data-content="base-convert" data-keywords="base radix 基数 進数 2進数 8進数 10進数 16進数 bigint">基数変換</li>
+            <li class="menu-item" data-content="char-count" data-keywords="count length 文字数 カウント バイト数 行数 もじすう">文字数カウント</li>
+            <li class="menu-item" data-content="case-convert" data-keywords="case camel snake kebab pascal 命名規則 全角 半角 ひらがな カタカナ">命名規則・全角半角</li>
+            <li class="menu-item" data-content="color" data-keywords="color colour rgb hsl hex 色 からー">カラーコード</li>
+            <li class="menu-item" data-content="url-parser" data-keywords="url query parameter パラメータ 解析">URLパーサー</li>
+            <li class="menu-item" data-content="text-diff" data-keywords="diff text compare 差分 比較">Text Diff</li>
           </ul>
+          <p id="tool-search-empty" class="tool-search-empty" hidden>該当するツールがありません</p>
         </nav>
+        <div class="sidebar-footer">
+          <button type="button" id="theme-toggle" class="theme-toggle">🖥 テーマ: 自動</button>
+          <p class="shortcut-help">Ctrl/⌘+K: 検索<br>Ctrl/⌘+Enter: 実行</p>
+        </div>
       </div>
       
       <!-- 右側コンテンツエリア -->
@@ -51,14 +65,19 @@
           <div class="form-group">
             <label for="encoding-type">変換タイプ:</label>
             <select id="encoding-type">
-              <option value="url">URL</option>
+              <option value="url">URL（encodeURIComponent）</option>
+              <option value="url-full">URL全体（encodeURI）</option>
               <option value="base64">Base64</option>
+              <option value="base64url">Base64URL</option>
               <option value="html">HTML特殊文字</option>
+              <option value="unicode">Unicodeエスケープ（\uXXXX）</option>
+              <option value="punycode">Punycode（国際化ドメイン名）</option>
             </select>
+            <p class="tool-help" id="encoding-help"></p>
           </div>
           
           <div class="button-group">
-            <button id="encode-button">Encode</button>
+            <button id="encode-button" data-primary>Encode</button>
             <button id="decode-button">Decode</button>
           </div>
           
@@ -260,10 +279,11 @@
 
             <button id="jwt-decode">デコード</button>
 
-            <h4 style="font-size: 16px; margin-top: 20px; margin-bottom: 10px; color: #555;">署名の検証（オプション）</h4>
+            <h4 class="jwt-subheading">署名の検証（オプション）</h4>
             <div class="form-group">
-              <label for="jwt-verify-secret">シークレットキー (HMAC用):</label>
-              <input type="text" id="jwt-verify-secret" placeholder="署名を検証する場合はシークレットキーを入力してください">
+              <label for="jwt-verify-secret">シークレットキー / 公開鍵:</label>
+              <textarea id="jwt-verify-secret" rows="4" spellcheck="false" placeholder="HS256/384/512: シークレットキー&#10;RS / PS / ES: 公開鍵（-----BEGIN PUBLIC KEY----- のPEM、JWK、またはJWKS）"></textarea>
+              <p class="tool-help">RS256/384/512、PS256/384/512、ES256/384/512、HS256/384/512 に対応します。JWKSの場合はヘッダーの kid で鍵を選びます。</p>
             </div>
 
             <button id="jwt-verify">署名を検証</button>
@@ -273,7 +293,7 @@
               <textarea id="jwt-verify-result" rows="3" readonly></textarea>
             </div>
 
-            <h4 style="font-size: 16px; margin-top: 20px; margin-bottom: 10px; color: #555;">デコード結果</h4>
+            <h4 class="jwt-subheading">デコード結果</h4>
             <div class="form-group">
               <label for="jwt-header-output">ヘッダー:</label>
               <textarea id="jwt-header-output" rows="5" readonly></textarea>
@@ -299,7 +319,7 @@
 
           <!-- エンコードタブ -->
           <div class="tab-content" id="jwt-encode-tab">
-            <h4 style="font-size: 16px; margin-bottom: 10px; color: #555;">ヘッダー設定</h4>
+            <h4 class="jwt-subheading">ヘッダー設定</h4>
             <div class="form-group">
               <label for="jwt-typ-input">typ (トークンタイプ):</label>
               <input type="text" id="jwt-typ-input" value="JWT" placeholder="JWT">
@@ -311,11 +331,25 @@
                 <option value="HS256">HS256</option>
                 <option value="HS384">HS384</option>
                 <option value="HS512">HS512</option>
+                <option value="RS256">RS256</option>
+                <option value="RS384">RS384</option>
+                <option value="RS512">RS512</option>
+                <option value="PS256">PS256</option>
+                <option value="PS384">PS384</option>
+                <option value="PS512">PS512</option>
+                <option value="ES256">ES256</option>
+                <option value="ES384">ES384</option>
+                <option value="ES512">ES512</option>
                 <option value="none">none (署名なし)</option>
               </select>
             </div>
 
-            <h4 style="font-size: 16px; margin-top: 20px; margin-bottom: 10px; color: #555;">ペイロード設定</h4>
+            <div class="form-group">
+              <label for="jwt-kid-input">kid (鍵ID・任意):</label>
+              <input type="text" id="jwt-kid-input" placeholder="省略可" spellcheck="false">
+            </div>
+
+            <h4 class="jwt-subheading">ペイロード設定</h4>
             <div class="form-group">
               <label for="jwt-payload-input">ペイロード (JSON):</label>
               <textarea id="jwt-payload-input" rows="8">{
@@ -325,10 +359,11 @@
 }</textarea>
             </div>
 
-            <h4 style="font-size: 16px; margin-top: 20px; margin-bottom: 10px; color: #555;">署名設定</h4>
+            <h4 class="jwt-subheading">署名設定</h4>
             <div class="form-group">
-              <label for="jwt-secret-input">シークレットキー (HMAC用):</label>
-              <input type="text" id="jwt-secret-input" placeholder="your-256-bit-secret">
+              <label for="jwt-secret-input">シークレットキー / 秘密鍵:</label>
+              <textarea id="jwt-secret-input" rows="4" spellcheck="false" placeholder="HS256/384/512: シークレットキー（例: your-256-bit-secret）&#10;RS / PS / ES: 秘密鍵（-----BEGIN PRIVATE KEY----- のPKCS#8形式PEM、またはJWK）"></textarea>
+              <p class="tool-help">秘密鍵はこの画面の中だけで使い、保存・送信しません。</p>
             </div>
 
             <button id="jwt-encode">エンコード</button>
@@ -348,6 +383,7 @@
             <label for="uuid-version">バージョン:</label>
             <select id="uuid-version">
               <option value="v4">UUID v4 (ランダム)</option>
+              <option value="v7">UUID v7 (時刻順に並ぶ)</option>
               <option value="v1">UUID v1 (タイムベース)</option>
             </select>
           </div>
@@ -583,6 +619,64 @@
           <button id="copy-diff" class="copy-button">結果をコピー</button>
         </div>
         
+        <!-- 基数変換コンテンツ -->
+        <div class="content" id="base-convert-content">
+          <h2>基数変換</h2>
+          <div class="row">
+            <div class="col form-group">
+              <label for="base-input">数値:</label>
+              <input type="text" id="base-input" placeholder="例: 255、0xff、0b1111_1111、-42" spellcheck="false" autocomplete="off">
+            </div>
+            <div class="col form-group base-select">
+              <label for="base-from">入力の基数:</label>
+              <select id="base-from">
+                <option value="auto">自動（0x / 0o / 0b、なければ10進数）</option>
+                <option value="2">2進数</option>
+                <option value="8">8進数</option>
+                <option value="10">10進数</option>
+                <option value="16">16進数</option>
+                <option value="custom">その他（指定）</option>
+              </select>
+            </div>
+          </div>
+          <div class="checkbox-group">
+            <label><input type="checkbox" id="base-uppercase"> 英字を大文字にする</label>
+            <label><input type="checkbox" id="base-group"> 桁区切り（2進数は4桁、16進数は2桁、10進数は3桁）</label>
+            <label>任意の基数（2〜36）: <input type="number" id="base-custom" min="2" max="36" value="36" class="inline-number"></label>
+          </div>
+          <p class="tool-help">入力しながら変換します。桁数の上限はありません（10,000桁まで）。負の数は2の補数（8/16/32/64ビット）も表示します。</p>
+          <div id="base-results" class="result-grid"></div>
+        </div>
+
+        <!-- 文字数カウントコンテンツ -->
+        <div class="content" id="char-count-content">
+          <h2>文字数カウント</h2>
+          <div class="form-group">
+            <label for="char-count-input">テキスト:</label>
+            <textarea id="char-count-input" rows="10" placeholder="数えたいテキストを入力するか、ファイルをドロップしてください"></textarea>
+          </div>
+          <div id="char-count-results" class="stat-grid" aria-live="polite"></div>
+          <p class="tool-help">「文字数」は見た目の1文字（書記素）で数えます。絵文字の結合（👨‍👩‍👧）や濁点の結合文字も1文字です。Shift_JISのバイト数は、Shift_JISで表せない文字があると「—」になります。</p>
+        </div>
+
+        <!-- 命名規則・全角半角コンテンツ -->
+        <div class="content" id="case-convert-content">
+          <h2>命名規則・全角半角</h2>
+          <div class="form-group">
+            <label for="case-input">テキスト:</label>
+            <textarea id="case-input" rows="5" placeholder="例: userAccountId、HTTPServerError、ﾃｽﾄ ＡＢＣ" spellcheck="false"></textarea>
+          </div>
+          <div class="section">
+            <h3>命名規則</h3>
+            <p class="tool-help">行ごとに変換します。camelCase・snake_case・空白区切りなど、どの書き方からでも変換できます。</p>
+            <div id="case-results" class="result-grid"></div>
+          </div>
+          <div class="section">
+            <h3>全角・半角・かな</h3>
+            <div id="width-results" class="result-grid"></div>
+          </div>
+        </div>
+
         <!-- Markdown⇔CSV変換コンテンツ -->
         <div class="content" id="markdown-csv-content">
           <div id="tab-content">
@@ -595,7 +689,14 @@
   
   <!-- JavaScript -->
   <script src="js/encoding/encoding.js"></script>
+  <script src="js/lib/bytes.js"></script>
+  <script src="js/lib/text-tools.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/lib/encode.js"></script>
+  <script src="js/lib/hash.js"></script>
+  <script src="js/lib/jwt.js"></script>
+  <script src="js/lib/datetime.js"></script>
+  <script src="js/lib/base-convert.js"></script>
   <script src="js/lib/uuid.js"></script>
   <script src="js/lib/random.js"></script>
   <script src="js/lib/loose-json.js"></script>
@@ -616,5 +717,9 @@
   <script src="js/tabs/random.js"></script>
   <script src="js/tabs/text-diff.js"></script>
   <script src="js/tabs/markdown-csv.js"></script>
+  <script src="js/tabs/base-convert.js"></script>
+  <script src="js/tabs/char-count.js"></script>
+  <script src="js/tabs/case-convert.js"></script>
+  <script src="js/tabs/file-drop.js"></script>
 </body>
 </html>

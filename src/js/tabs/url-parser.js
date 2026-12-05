@@ -66,6 +66,11 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
   
+  // 入力しながら解析する（空欄のときは何もしない）。
+  onInputSettled([urlInput], () => {
+    if (urlInput.value.trim()) parseUrlButton.click();
+  });
+
   copyDecodedUrlButton.addEventListener('click', (e) => {
     copyToClipboard(decodedUrl.value, e.currentTarget);
   });
